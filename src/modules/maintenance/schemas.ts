@@ -30,13 +30,19 @@ const workOrderFields = {
   inHouse: checkbox,
   description: z.string().trim().min(1, { error: "Describe the work" }).max(2000, { error: "Keep it under 2000 characters" }),
   notes: optionalText(2000),
+  pmScheduleId: z.preprocess(blank, z.uuid().optional()),
 };
 
 const vendorOrInHouse = <T extends { vendorId?: string; inHouse: boolean }>(d: T) => !!d.vendorId !== d.inHouse;
 const vendorOrInHouseIssue = { error: "Choose the vendor, or tick “Done in house”", path: ["vendorId"] };
 
-export const createWorkOrderSchema = z.object({ asset: assetRef, ...workOrderFields }).refine(vendorOrInHouse, vendorOrInHouseIssue);
-export const updateWorkOrderSchema = z.object({ id: z.uuid(), ...workOrderFields }).refine(vendorOrInHouse, vendorOrInHouseIssue);
+const pmOnlyPreventive = <T extends { pmScheduleId?: string; woType: string }>(d: T) => !d.pmScheduleId || d.woType === "preventive";
+const pmOnlyPreventiveIssue = { error: "Only a preventive work order services a PM schedule", path: ["pmScheduleId"] };
+
+export const createWorkOrderSchema = z.object({ asset: assetRef, ...workOrderFields })
+  .refine(vendorOrInHouse, vendorOrInHouseIssue).refine(pmOnlyPreventive, pmOnlyPreventiveIssue);
+export const updateWorkOrderSchema = z.object({ id: z.uuid(), ...workOrderFields })
+  .refine(vendorOrInHouse, vendorOrInHouseIssue).refine(pmOnlyPreventive, pmOnlyPreventiveIssue);
 
 /** Quantity: more than zero, up to two decimals. */
 const quantity = z
@@ -82,4 +88,33 @@ export const vendorSchema = z.object({
   city: optionalText(80),
   state: optionalUsState,
   notes: optionalText(1000),
+});
+
+// ---------------------------------------------------------------------------
+// PM (0006b)
+// ---------------------------------------------------------------------------
+
+const optionalCount = (label: string, max: number) =>
+  z.preprocess(blank, z.coerce.number({ error: `${label} must be a number` }).int({ error: `${label} must be a whole number` })
+    .min(1, { error: `${label} must be at least 1` }).max(max, { error: `${label} is too large` }).optional());
+
+export const pmTemplateSchema = z
+  .object({
+    id: z.preprocess(blank, z.uuid().optional()),
+    name: z.string().trim().min(1, { error: "Name the service" }).max(80, { error: "Keep it under 80 characters" }),
+    appliesTo: z.enum(["truck", "trailer", "reefer"], { error: "Choose what it applies to" }),
+    intervalMiles: optionalMeterValue,
+    intervalDays: optionalCount("Days", 3650),
+    intervalHours: optionalMeterValue,
+  })
+  .refine((d) => d.intervalMiles || d.intervalDays || d.intervalHours, { error: "Give at least one interval", path: ["intervalDays"] })
+  .refine((d) => !d.intervalHours || d.appliesTo === "reefer", { error: "Hours are for reefer services", path: ["intervalHours"] });
+
+export const pmTemplateArchiveSchema = z.object({ id: z.uuid(), archive: z.enum(["1", "0"]) });
+
+export const recordPmServiceSchema = z.object({
+  id: z.uuid(),
+  doneOn: requiredDate("service date"),
+  miles: optionalMeterValue,
+  hours: optionalMeterValue,
 });

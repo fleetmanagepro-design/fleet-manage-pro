@@ -13,13 +13,20 @@ import { VendorPicker } from "./vendor-picker";
 
 type Saved = {
   id: string; wo_type: string; opened_on: string; odometer_at_service: number | null; vendor_id: string | null;
-  in_house: boolean; description: string; notes: string | null;
+  in_house: boolean; description: string; notes: string | null; pm_schedule_id: string | null; asset_type: string;
+  truck_id: string | null; trailer_id: string | null;
 };
 
+type PmOption = { id: string; name: string };
+
 /** Open a work order (`assets` given) or edit an open one (`saved` given). */
-export function WorkOrderForm({ assets, defaultAsset, vendors, today, saved, canAddVendor }: {
+export function WorkOrderForm({ assets, defaultAsset, defaultPm, pmByAsset, vendors, today, saved, canAddVendor }: {
   assets?: { value: string; label: string }[];
   defaultAsset?: string;
+  /** A PM service to link (from "Open work order" on the PM schedule). */
+  defaultPm?: string;
+  /** PM services of each asset, keyed like the asset picker ("truck:<id>"). */
+  pmByAsset: Record<string, PmOption[]>;
   vendors: { id: string; name: string }[];
   today: string;
   saved?: Saved;
@@ -29,6 +36,10 @@ export function WorkOrderForm({ assets, defaultAsset, vendors, today, saved, can
   const v = state.values;
   const e = state.fieldErrors ?? {};
   const [inHouse, setInHouse] = useState(v ? v.inHouse === "on" : (saved?.in_house ?? false));
+  const savedAsset = saved ? `${saved.asset_type}:${saved.truck_id ?? saved.trailer_id}` : undefined;
+  const [asset, setAsset] = useState(v?.asset ?? defaultAsset ?? savedAsset ?? "");
+  const [woType, setWoType] = useState(v?.woType ?? saved?.wo_type ?? (defaultPm ? "preventive" : "repair"));
+  const pmOptions = pmByAsset[asset] ?? [];
 
   return (
     <form action={action} className="grid gap-4" noValidate>
@@ -37,7 +48,7 @@ export function WorkOrderForm({ assets, defaultAsset, vendors, today, saved, can
       <div className="grid gap-4 sm:grid-cols-2">
         {assets && (
           <FormField id="asset" label="Truck or trailer" errors={e.asset}>
-            <NativeSelect id="asset" name="asset" defaultValue={v?.asset ?? defaultAsset ?? ""} className="w-full"
+            <NativeSelect id="asset" name="asset" value={asset} onChange={(ev) => setAsset(ev.target.value)} className="w-full"
               aria-invalid={e.asset ? true : undefined}>
               <NativeSelectOption value="">Choose…</NativeSelectOption>
               {assets.map((a) => <NativeSelectOption key={a.value} value={a.value}>{a.label}</NativeSelectOption>)}
@@ -45,10 +56,19 @@ export function WorkOrderForm({ assets, defaultAsset, vendors, today, saved, can
           </FormField>
         )}
         <FormField id="woType" label="Type" errors={e.woType}>
-          <NativeSelect id="woType" name="woType" defaultValue={v?.woType ?? saved?.wo_type ?? "repair"} className="w-full">
+          <NativeSelect id="woType" name="woType" value={woType} onChange={(ev) => setWoType(ev.target.value)} className="w-full">
             {WORK_ORDER_TYPES.map((t) => <NativeSelectOption key={t} value={t}>{WORK_ORDER_TYPE_LABELS[t]}</NativeSelectOption>)}
           </NativeSelect>
         </FormField>
+        {woType === "preventive" && (
+          <FormField id="pmScheduleId" label="PM service (optional)" errors={e.pmScheduleId}>
+            <NativeSelect id="pmScheduleId" name="pmScheduleId" key={asset} className="w-full"
+              defaultValue={v?.pmScheduleId ?? saved?.pm_schedule_id ?? (pmOptions.some((o) => o.id === defaultPm) ? defaultPm : "")}>
+              <NativeSelectOption value="">{pmOptions.length ? "None" : "No PM services for this asset"}</NativeSelectOption>
+              {pmOptions.map((o) => <NativeSelectOption key={o.id} value={o.id}>{o.name}</NativeSelectOption>)}
+            </NativeSelect>
+          </FormField>
+        )}
         <FormField id="openedOn" label="Opened" type="date" max={today} errors={e.openedOn}
           defaultValue={v?.openedOn ?? saved?.opened_on ?? today} />
         <FormField id="odometer" label="Odometer / hubodometer (mi, optional)" inputMode="decimal" errors={e.odometer}

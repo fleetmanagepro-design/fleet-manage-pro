@@ -6,7 +6,9 @@ import { requirePermission } from "@/lib/auth";
 import { todayIn } from "@/lib/dates";
 import { PageLoading, SectionCard } from "@/modules/fleet/components/asset-page";
 import { WorkOrderForm } from "@/modules/maintenance/components/work-order-form";
+import { groupPm } from "@/modules/maintenance/pm-options";
 import { getWorkOrder, listVendors } from "@/modules/maintenance/queries";
+import { listPmRows } from "@/modules/maintenance/pm-queries";
 
 export const metadata = { title: "Edit work order · Fleet Manage Pro" };
 
@@ -24,7 +26,12 @@ async function EditWorkOrder({ params }: Pick<PageProps<"/maintenance/[id]/edit"
   const wo = id.success ? await getWorkOrder(active.organizationId, id.data) : null;
   if (!wo || wo.status !== "open") notFound();
   // Keep an archived vendor selectable if this work order already names it.
-  const vendors = (await listVendors(active.organizationId, true)).filter((v) => !v.archived_at || v.id === wo.vendor_id);
+  const today = todayIn(active.timezone);
+  const [allVendors, pm] = await Promise.all([
+    listVendors(active.organizationId, true),
+    listPmRows(active.organizationId, today, { kind: wo.asset_type as "truck" | "trailer", id: (wo.truck_id ?? wo.trailer_id)! }),
+  ]);
+  const vendors = allVendors.filter((v) => !v.archived_at || v.id === wo.vendor_id);
   return (
     <div className="grid max-w-3xl gap-4">
       <div className="grid gap-1">
@@ -33,7 +40,8 @@ async function EditWorkOrder({ params }: Pick<PageProps<"/maintenance/[id]/edit"
         <p className="text-sm text-muted-foreground">{wo.assetLabel}</p>
       </div>
       <SectionCard title="Work order">
-        <WorkOrderForm saved={wo} vendors={vendors.map((v) => ({ id: v.id, name: v.name }))} today={todayIn(active.timezone)} canAddVendor />
+        <WorkOrderForm saved={wo} vendors={vendors.map((v) => ({ id: v.id, name: v.name }))} today={today} canAddVendor
+          pmByAsset={groupPm(pm)} />
       </SectionCard>
     </div>
   );

@@ -190,6 +190,16 @@ Status of the MVP build. Updated at the end of every task.
   work order page (lines, totals, close, void, documents), Maintenance tab on trucks and trailers (cost, downtime).
 - Next: PM schedules (with the estimated odometer from dispatch), then tires.
 
+### Maintenance, part 2: PM schedules (12/01/2026)
+- `0006b_pm_schedules`: PM templates (three defaults, editable), a schedule per matching truck / trailer / reefer,
+  estimated miles from the last reading or work order plus delivered loads, preventive work orders linked to a
+  PM service record it when they close.
+- Maintenance → PM schedule (overdue first, status filter, "Record service", "Open work order" prefilled),
+  PM templates, PM on each asset's Maintenance tab, Preventive maintenance card on the dashboard.
+- Seed: PM history with overdue / due soon / OK / never recorded; fixed the seeded truck readings (they went
+  down over time).
+- Next: tires.
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).
@@ -234,7 +244,7 @@ Categories, expenses (load-direct, equipment, overhead), fuel, recurring costs; 
 load page then includes load-direct expenses.
 
 ### After that (in order)
-6. `0006_maintenance` — work orders (done), PM schedules, tires
+6. `0006_maintenance` — work orders (done), PM schedules (done), tires
 7. `0007_invoicing` — invoices, payments, aging
 8. `0008_documents_alerts` — documents, alerts, CSV import
 9. `0010_reporting` — views/functions, dashboard, reports

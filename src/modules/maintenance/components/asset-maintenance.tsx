@@ -6,17 +6,22 @@ import type { PermissionSet } from "@/lib/permissions";
 import { maintenanceSummary } from "../calculations";
 import type { AssetKind } from "../labels";
 import { canEditMaintenance, canViewMaintenance } from "../permissions";
+import { listPmRows } from "../pm-queries";
 import { listWorkOrders } from "../queries";
+import { PmTable } from "./pm-table";
 import { WorkOrderTable } from "./work-order-table";
 
 /** The Maintenance tab of a truck or trailer: what it cost and every work order. */
-export async function AssetMaintenance({ organizationId, permissions, kind, id, readOnly }: {
-  organizationId: string; permissions: PermissionSet; kind: AssetKind; id: string; readOnly: boolean;
+export async function AssetMaintenance({ organizationId, permissions, kind, id, readOnly, today }: {
+  organizationId: string; permissions: PermissionSet; kind: AssetKind; id: string; readOnly: boolean; today: string;
 }) {
   if (!canViewMaintenance(permissions)) {
     return <p className="text-sm text-muted-foreground">You don&apos;t have access to maintenance.</p>;
   }
-  const rows = await listWorkOrders(organizationId, { asset: { kind, id } });
+  const [rows, pm] = await Promise.all([
+    listWorkOrders(organizationId, { asset: { kind, id } }),
+    listPmRows(organizationId, today, { kind, id }),
+  ]);
   const sum = maintenanceSummary(rows.map((r) => ({ status: r.status, totalCents: r.totals.totalCents, downtime_days: r.downtime_days })));
   const stats: [string, string][] = [
     ["Maintenance cost", formatCents(sum.totalCents)],
@@ -36,6 +41,16 @@ export async function AssetMaintenance({ organizationId, permissions, kind, id, 
           </Card>
         ))}
       </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Preventive maintenance</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {pm.length === 0
+            ? <p className="py-4 text-center text-sm text-muted-foreground">No PM services apply to this {kind}.</p>
+            : <PmTable rows={pm} today={today} canEdit={canEditMaintenance(permissions) && !readOnly} showAsset={false} />}
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Work orders</CardTitle>

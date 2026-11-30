@@ -328,6 +328,23 @@ Default PM templates (editable): truck oil & filter service, truck annual inspec
 - Mileage-based PM uses an estimated odometer: the last reading plus the miles of loads delivered since; every
   closed work order with an odometer corrects it. (Built with PM schedules.)
 - Tires: dual tires by default; a position can be marked single (wide single). (Built with tires.)
+
+**PM schedules** (built 12/01/2026, `0006b_pm_schedules`)
+- Default templates per company, editable on Maintenance → PM templates: Oil & filter service (trucks,
+  25,000 mi or 180 days), Brake & wheel-end service (trailers, 50,000 mi or 365 days), Reefer service (reefer
+  trailers, 1,500 h or 365 days). The annual DOT inspection is not a PM template: it stays a compliance date on
+  the asset.
+- Every active truck / trailer / reefer trailer gets a schedule for each template that applies to it, including
+  assets and templates added later. Turning a template off hides its schedules.
+- Due = last service + interval, whichever interval comes first; never stored, so changing an interval applies at
+  once. Due soon: within 14 days or 10% of a miles / hours interval. "No service recorded" until a service is
+  recorded ("Record service") or a linked preventive work order is closed.
+- Estimated miles: the newest of the last odometer / hubodometer reading and the odometer of the last closed work
+  order, plus loaded + empty miles of loads delivered after that day. Reefer hours: latest reading only.
+- A preventive work order can be linked to one PM service of its own truck or trailer; closing it records the
+  service (its odometer, or the estimate when none was entered).
+- Shown on Maintenance → PM schedule (overdue first, filter by status), on each asset's Maintenance tab and on the
+  dashboard (overdue and due soon).
 - Permissions: "View work orders and maintenance costs" and "Open, edit, close and void work orders" (role
   matrix: everyone views; owner, admin, maintenance, Fleet Director and Fleet Manager edit).
 

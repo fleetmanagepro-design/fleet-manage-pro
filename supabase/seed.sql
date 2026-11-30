@@ -133,9 +133,10 @@ from generate_series(1, 3) n;
 -- Odometer history: three readings over the last six months per truck.
 insert into public.odometer_readings (organization_id, asset_type, truck_id, reading, reading_type, read_on, source)
 select t.organization_id, 'truck', t.id,
-  (180000 + (row_number() over (order by t.unit_number)) * 41000 + k * 9500)::numeric(10, 1),
+  (180000 + t.rn * 41000 + k * 9500)::numeric(10, 1),
   'odometer', current_date - (180 - k * 60), 'manual'
-from public.trucks t, generate_series(0, 2) k
+-- number the trucks first, so each truck's three readings rise over time
+from (select *, row_number() over (order by unit_number) as rn from public.trucks) t, generate_series(0, 2) k
 order by t.unit_number, k;
 
 insert into public.trailers
@@ -424,3 +425,24 @@ where d.organization_id = 'a0000000-0000-4000-8000-000000000001'
   and tr.organization_id = d.organization_id
   and t.unit_number ~ '^1[0-9]{2}$'
   and tr.unit_number = '53' || substr(t.unit_number, 2);
+
+-- ---------------------------------------------------------------------------
+-- PM history (0006b): a spread of OK / due soon / overdue / never recorded.
+-- Trucks 101–112: oil & filter (25,000 mi / 180 days); trailers: brake & wheel-end (50,000 mi / 365 days).
+-- ---------------------------------------------------------------------------
+update public.pm_schedules s set
+  last_done_on = current_date - (n.n * 16),
+  last_done_miles = greatest(t.current_odometer - n.n * 2200, 0)
+from public.trucks t
+join lateral (select (t.unit_number::int - 100) as n) n on true
+where s.truck_id = t.id and t.organization_id = 'a0000000-0000-4000-8000-000000000001'
+  and t.unit_number <> '108';  -- truck 108: no PM recorded yet
+
+update public.pm_schedules s set
+  last_done_on = current_date - (row_number * 22)::int,
+  last_done_miles = case when tr.hubodometer is not null then greatest(tr.hubodometer - row_number * 2900, 0) end,
+  last_done_hours = case when tr.trailer_type = 'reefer' and t.applies_to = 'reefer' then greatest(coalesce(tr.reefer_hours, 0) - row_number * 90, 0) end
+from (select id, hubodometer, reefer_hours, trailer_type, row_number() over (order by unit_number) as row_number
+      from public.trailers where organization_id = 'a0000000-0000-4000-8000-000000000001') tr,
+     public.pm_templates t
+where s.trailer_id = tr.id and t.id = s.pm_template_id;
