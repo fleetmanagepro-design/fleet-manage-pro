@@ -4,6 +4,7 @@ const TABS = [
   { key: "work-orders", label: "Work orders", href: "/maintenance" },
   { key: "pm", label: "PM schedule", href: "/maintenance/pm" },
   { key: "templates", label: "PM templates", href: "/maintenance/pm/templates" },
+  { key: "tires", label: "Tires", href: "/maintenance/tires" },
 ] as const;
 
 export function MaintenanceTabs({ current }: { current: (typeof TABS)[number]["key"] }) {

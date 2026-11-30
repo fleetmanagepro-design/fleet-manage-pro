@@ -200,6 +200,15 @@ Status of the MVP build. Updated at the end of every task.
   down over time).
 - Next: tires.
 
+### Maintenance, part 3: tires (12/01/2026)
+- `0006c_tires`: tires and their events; dual positions by default, wide single per asset; mount, move (swap),
+  remove to spares / retread / scrap, tread checks, repairs, back from retread — all through database functions.
+- Maintenance → Tires (status filter, search, add tires as spares, cost per mile), a page per tire (details, history,
+  actions), tire diagram on each truck's and trailer's Maintenance tab with "Mount" on empty positions.
+- Seed: full tire sets on trucks 101–102 and trailer 5301, three spares.
+- Maintenance (Task 6) is done. Not yet: maintenance cost per mile per asset (needs expenses, Task 5), work order
+  links on tire events in the UI.
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).
@@ -244,7 +253,7 @@ Categories, expenses (load-direct, equipment, overhead), fuel, recurring costs; 
 load page then includes load-direct expenses.
 
 ### After that (in order)
-6. `0006_maintenance` — work orders (done), PM schedules (done), tires
+6. `0006_maintenance` — work orders, PM schedules, tires (done)
 7. `0007_invoicing` — invoices, payments, aging
 8. `0008_documents_alerts` — documents, alerts, CSV import
 9. `0010_reporting` — views/functions, dashboard, reports
