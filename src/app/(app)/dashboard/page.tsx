@@ -1,5 +1,8 @@
 import { CircleOff, DollarSign, Gauge, type LucideIcon, PackageCheck, Route, TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
+import { PmStatePill } from "@/modules/maintenance/components/pm-table";
+import { canViewMaintenance } from "@/modules/maintenance/permissions";
+import { listPmRows } from "@/modules/maintenance/pm-queries";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -56,10 +59,12 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
   const today = todayIn(tz);
   const period = dashboardPeriod(sp.period, sp.from, sp.to, today);
   const showPay = canSeeDashboardPay(active.permissions);
-  const [delivered, open, expiring] = await Promise.all([
+  const showPm = canViewMaintenance(active.permissions);
+  const [delivered, open, expiring, pm] = await Promise.all([
     deliveredLoads(active.organizationId, period, tz, showPay),
     openLoads(active.organizationId),
     expiringItems(active.organizationId, today, canViewDrivers(active.permissions)),
+    showPm ? listPmRows(active.organizationId, today) : Promise.resolve([]),
   ]);
   const s = summarize(delivered, period);
   const { top, bottom } = topAndBottom(s.trucks);
@@ -161,6 +166,38 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
           </CardContent>
         </Card>
       </div>
+
+      {showPm && (() => {
+        const due = pm.filter((r) => r.due.state === "overdue" || r.due.state === "due_soon");
+        return (
+          <Card>
+            <CardHeader className="flex flex-row items-start justify-between">
+              <div className="grid gap-1">
+                <CardTitle>Preventive maintenance</CardTitle>
+                <CardDescription>
+                  {pm.filter((r) => r.due.state === "overdue").length} overdue · {pm.filter((r) => r.due.state === "due_soon").length} due soon
+                </CardDescription>
+              </div>
+              <Link href="/maintenance/pm" className="text-sm underline-offset-4 hover:underline">PM schedule</Link>
+            </CardHeader>
+            <CardContent>
+              {due.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nothing overdue or due soon.</p>
+              ) : (
+                <ul className="grid gap-2 text-sm" data-testid="dashboard-pm">
+                  {due.slice(0, 8).map((r) => (
+                    <li key={r.id} className="flex items-center justify-between gap-3">
+                      <span><Link href={r.assetHref} className="font-medium hover:underline">{r.assetLabel}</Link> · {r.service}</span>
+                      <PmStatePill state={r.due.state} />
+                    </li>
+                  ))}
+                  {due.length > 8 && <li className="text-muted-foreground">and {due.length - 8} more</li>}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>

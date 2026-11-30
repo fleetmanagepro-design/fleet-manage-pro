@@ -224,8 +224,12 @@ attached to a work order (`documents.work_order_id`, types invoice / estimate / 
 
 **work_orders**: id, organization_id, work_order_number, asset_type, truck_id, trailer_id, wo_type (`repair`/`preventive`/`inspection`/`breakdown`/`tire`), status (`open`/`closed`/`voided`), opened_on, closed_on, odometer_at_service, vendor, in_house bool, downtime_days numeric(5,1), description, pm_schedule_id
 **work_order_lines**: id, organization_id, work_order_id, line_type (`part`/`labor`/`fee`), description, quantity numeric(10,2), unit_cost_cents, total_cents
-**pm_templates**: id, organization_id, name, applies_to (`truck`/`trailer`/`reefer`), interval_miles, interval_days, interval_hours
-**pm_schedules**: id, organization_id, pm_template_id, asset_type, truck_id, trailer_id, last_done_on, last_done_miles, next_due_on, next_due_miles — recomputed when a linked work order closes
+**pm_templates**: id, organization_id, name, applies_to (`truck`/`trailer`/`reefer`), interval_miles, interval_days, interval_hours, archived_at
+(built in `0006b`: at least one interval; hours only for reefer; three defaults per company)
+**pm_schedules**: id, organization_id, pm_template_id, asset_type, truck_id, trailer_id, last_done_on, last_done_miles, last_done_hours, last_work_order_id
+— built in `0006b`. Next due is computed in the app (`modules/maintenance/pm.ts`), not stored. Created by
+`ensure_pm_schedules()` for every matching asset; updated when a linked work order (`work_orders.pm_schedule_id`)
+closes. `asset_meter_estimate()` / `org_meter_estimates()` return the estimated miles.
 **tires**: id, organization_id, brand, model, size, dot_code, purchased_on, cost_cents, status (`in_service`/`spare`/`retread`/`scrapped`), current_asset_type, current_truck_id, current_trailer_id, current_position text
 **tire_events**: id, organization_id, tire_id, event_type (`mounted`/`removed`/`rotated`/`tread_check`/`repaired`/`scrapped`), asset_type, truck_id, trailer_id, position, tread_depth_32nds int, odometer, event_on, work_order_id
 

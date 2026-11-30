@@ -8,6 +8,7 @@ import { requirePermission } from "@/lib/auth";
 import { formatCents, sumCents } from "@/lib/money";
 import { matchesTerm, searchTerm } from "@/lib/text-search";
 import { PageLoading } from "@/modules/fleet/components/asset-page";
+import { MaintenanceTabs } from "@/modules/maintenance/components/maintenance-tabs";
 import { WorkOrderTable } from "@/modules/maintenance/components/work-order-table";
 import {
   WORK_ORDER_STATUSES,
@@ -60,6 +61,8 @@ async function Maintenance({ searchParams }: Pick<PageProps<"/maintenance">, "se
           <Link href="/maintenance/new" className={buttonVariants()}>New work order</Link>
         )}
       </div>
+
+      <MaintenanceTabs current="work-orders" />
 
       <form method="get" role="search" className="flex flex-wrap items-center gap-3 text-sm">
         <Input name="q" type="search" defaultValue={term ?? ""} placeholder="WO #, unit, work, vendor" aria-label="Search work orders" className="h-7 w-56" />

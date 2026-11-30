@@ -8,6 +8,9 @@ import { authorizeAction } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
   closeWorkOrderSchema,
+  pmTemplateArchiveSchema,
+  pmTemplateSchema,
+  recordPmServiceSchema,
   createWorkOrderSchema,
   lineIdSchema,
   lineSchema,
@@ -41,6 +44,12 @@ function dbError(action: string, error: PostgrestError, formData?: FormData): Ac
       return fieldError("closedOn", "The closing date can't be in the future.", formData);
     case "reason_required":
       return fieldError("reason", "Say why it is voided.", formData);
+    case "pm_needs_preventive":
+      return fieldError("pmScheduleId", "Only a preventive work order services a PM schedule.", formData);
+    case "pm_other_asset":
+      return fieldError("pmScheduleId", "That PM service belongs to another truck or trailer.", formData);
+    case "done_in_future":
+      return fieldError("doneOn", "A service can't be recorded in the future.", formData);
   }
   if (error.code === "42501") return errorState(NO_PERMISSION, formData);
   if (error.code === "23503") return errorState("That truck, trailer or vendor isn't in this company.", formData);
@@ -70,6 +79,7 @@ export async function createWorkOrder(_prev: ActionState, formData: FormData): P
       in_house: d.inHouse,
       description: d.description,
       notes: d.notes ?? null,
+      pm_schedule_id: d.pmScheduleId ?? null,
       // assigned by the database
       work_order_number: "",
     })
@@ -97,6 +107,7 @@ export async function updateWorkOrder(_prev: ActionState, formData: FormData): P
       in_house: d.inHouse,
       description: d.description,
       notes: d.notes ?? null,
+      pm_schedule_id: d.pmScheduleId ?? null,
     })
     .eq("organization_id", ctx.active.organizationId)
     .eq("id", d.id)
@@ -208,4 +219,70 @@ export async function createVendor(input: unknown): Promise<CreateVendorResult> 
     return { ok: false, message: UNEXPECTED };
   }
   return { ok: true, vendor: data };
+}
+
+// ---------------------------------------------------------------------------
+// PM (0006b)
+// ---------------------------------------------------------------------------
+
+/** Record a service done outside a work order (e.g. the last oil change before using the app). */
+export async function recordPmService(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = recordPmServiceSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const d = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("pm_schedules")
+    .update({ last_done_on: d.doneOn, last_done_miles: d.miles ?? null, last_done_hours: d.hours ?? null })
+    .eq("organization_id", ctx.active.organizationId).eq("id", d.id)
+    .select("id");
+  if (error) return dbError("recordPmService", error, formData);
+  if (!data?.length) return errorState(NO_PERMISSION, formData);
+  refresh();
+  return { status: "success", message: "Service recorded." };
+}
+
+export async function savePmTemplate(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = pmTemplateSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const d = parsed.data;
+  const values = {
+    name: d.name,
+    interval_miles: d.intervalMiles ?? null,
+    interval_days: d.intervalDays ?? null,
+    interval_hours: d.intervalHours ?? null,
+  };
+  const supabase = await createClient();
+  const { error } = d.id
+    ? await supabase.from("pm_templates").update(values).eq("organization_id", ctx.active.organizationId).eq("id", d.id)
+    : await supabase.from("pm_templates").insert({ ...values, organization_id: ctx.active.organizationId, applies_to: d.appliesTo });
+  if (error) {
+    if (error.code === "23505") return fieldError("name", "A service with this name already exists.", formData);
+    if (error.code === "23514") return errorState("Hours are for reefer services, and every service needs an interval.", formData);
+    return dbError("savePmTemplate", error, formData);
+  }
+  refresh();
+  return { status: "success", message: d.id ? "Service saved." : "Service added to every matching truck or trailer." };
+}
+
+export async function archivePmTemplate(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION);
+  const parsed = pmTemplateArchiveSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return errorState(UNEXPECTED);
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("pm_templates")
+    .update({ archived_at: parsed.data.archive === "1" ? new Date().toISOString() : null })
+    .eq("organization_id", ctx.active.organizationId).eq("id", parsed.data.id);
+  if (error) {
+    if (error.code === "23505") return errorState("An active service already has this name.");
+    return dbError("archivePmTemplate", error);
+  }
+  refresh();
+  return { status: "success", message: parsed.data.archive === "1" ? "Service turned off." : "Service turned back on." };
 }

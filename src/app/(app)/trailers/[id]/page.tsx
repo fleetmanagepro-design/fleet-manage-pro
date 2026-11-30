@@ -98,7 +98,7 @@ async function TrailerDetail({ params, searchParams }: Pick<PageProps<"/trailers
       ) : tab === "maintenance" ? (
         <Suspense fallback={<PageLoading />}>
           <AssetMaintenance organizationId={active.organizationId} permissions={perms} kind="trailer" id={trailer.id}
-            readOnly={archived || sold} />
+            readOnly={archived || sold} today={today} />
         </Suspense>
       ) : tab !== "overview" ? (
         <NotBuiltYet title={tab[0].toUpperCase() + tab.slice(1)}>{NOT_BUILT[tab]}</NotBuiltYet>
