@@ -38,6 +38,7 @@ export async function registerDocument(input: unknown): Promise<RegisterResult> 
     driver_id: d.entityType === "driver" ? d.entityId : null,
     truck_id: d.entityType === "truck" ? d.entityId : null,
     trailer_id: d.entityType === "trailer" ? d.entityId : null,
+    work_order_id: d.entityType === "work_order" ? d.entityId : null,
     doc_type: d.docType,
     file_name: d.fileName,
     storage_path: path,

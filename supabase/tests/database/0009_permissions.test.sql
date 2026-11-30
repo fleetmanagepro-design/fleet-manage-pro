@@ -72,7 +72,9 @@ insert into expected values
   ('drivers.view', '{owner,admin,accounting,dispatcher,maintenance}'), ('drivers.edit', '{owner,admin,accounting}'),
   ('pay.view', '{owner,admin,accounting}'), ('pay.edit', '{owner,admin,accounting}'),
   ('pay.finalize', '{owner,admin,accounting}'), ('dashboard.pay', '{owner,admin,accounting}'),
-  ('documents.add', '{owner,admin,accounting,dispatcher,maintenance}'), ('documents.remove', '{owner,admin}');
+  ('documents.add', '{owner,admin,accounting,dispatcher,maintenance}'), ('documents.remove', '{owner,admin}'),
+  -- added with maintenance (0006a), per the role matrix in DATABASE_SCHEMA.md §5
+  ('maintenance.view', '{owner,admin,dispatcher,maintenance,accounting,viewer}'), ('maintenance.edit', '{owner,admin,maintenance}');
 
 select is((select count(*)::int from public.permissions p where not exists (select 1 from expected e where e.key = p.key)), 0,
   'every permission in the catalog is covered by this test');
@@ -87,11 +89,11 @@ where mr.organization_id = 'a0000000-0000-4000-8000-000000000001' and r.system_k
 select is(pg_temp.perms('10000000-0000-4000-8000-000000000007'),
   array['customers.edit', 'customers.view', 'dashboard.pay', 'documents.add', 'documents.remove', 'drivers.edit',
         'drivers.view', 'fleet.edit', 'fleet.status', 'fleet.view', 'loads.edit', 'loads.override', 'loads.view',
-        'members.manage', 'pay.edit', 'pay.finalize', 'pay.view'],
+        'maintenance.edit', 'maintenance.view', 'members.manage', 'pay.edit', 'pay.finalize', 'pay.view'],
   'Fleet Director permissions');
 select is(pg_temp.perms('10000000-0000-4000-8000-000000000008'),
   array['customers.view', 'documents.add', 'drivers.edit', 'drivers.view', 'fleet.edit', 'fleet.status', 'fleet.view',
-        'loads.edit', 'loads.view'],
+        'loads.edit', 'loads.view', 'maintenance.edit', 'maintenance.view'],
   'Fleet Manager permissions');
 
 -- =============================================================================
@@ -158,7 +160,7 @@ select lives_ok($$ select public.set_member_roles('a0000000-0000-4000-8000-00000
 select is(pg_temp.roles_of('10000000-0000-4000-8000-000000000007'), array['Accounting', 'Dispatcher'], 'the member has both roles');
 select is(pg_temp.perms('10000000-0000-4000-8000-000000000007'),
   array['customers.edit', 'customers.view', 'dashboard.pay', 'documents.add', 'drivers.edit', 'drivers.view', 'fleet.status',
-        'fleet.view', 'loads.edit', 'loads.view', 'pay.edit', 'pay.finalize', 'pay.view'],
+        'fleet.view', 'loads.edit', 'loads.view', 'maintenance.view', 'pay.edit', 'pay.finalize', 'pay.view'],
   'two roles give everything either allows');
 select throws_ok($$ select public.set_member_roles('a0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000007', '{}') $$, 'P0001', 'A member needs at least one role', 'a member keeps at least one role');
 select throws_ok($$ select public.set_member_roles('a0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', array[pg_temp.rid('viewer')]) $$, '42501', null, 'Admin cannot change the Owner');
@@ -173,7 +175,7 @@ select pg_temp.logout();
 -- =============================================================================
 select pg_temp.login('10000000-0000-4000-8000-000000000006');
 select is(public.my_permissions('a0000000-0000-4000-8000-000000000001'),
-  array['customers.view', 'fleet.view', 'loads.view'], 'Viewer''s own permissions');
+  array['customers.view', 'fleet.view', 'loads.view', 'maintenance.view'], 'Viewer''s own permissions');
 select is(public.my_permissions('b0000000-0000-4000-8000-000000000001'), '{}'::text[],
   'no permissions in an organization you are not in');
 select is(public.has_permission('b0000000-0000-4000-8000-000000000001', 'loads.view'), false,
@@ -273,7 +275,7 @@ select lives_ok($$ select public.update_role(pg_temp.rid('viewer'), 'Renamed vie
 select is((select name from public.org_roles where id = pg_temp.rid('viewer')), 'Viewer', 'built-in roles keep their name');
 select lives_ok($$ select public.reset_role(pg_temp.rid('viewer')) $$, 'a built-in role can be reset');
 select is((select permissions from public.org_roles where id = pg_temp.rid('viewer')),
-  array['customers.view', 'fleet.view', 'loads.view'], 'reset puts back the original permissions');
+  array['customers.view', 'fleet.view', 'loads.view', 'maintenance.view'], 'reset puts back the original permissions');
 select throws_ok($$ select public.update_role(pg_temp.rid('owner'), 'Owner', null, '{}') $$,
   'P0001', 'The Owner role can''t be changed', 'the Owner role cannot be edited');
 select throws_ok($$ select public.delete_role(pg_temp.rid('viewer')) $$, 'P0001', 'Built-in roles can''t be deleted',

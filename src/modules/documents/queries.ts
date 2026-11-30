@@ -5,7 +5,7 @@ import type { DocumentEntity } from "./rules";
 
 export type DocumentRow = Tables<"documents">;
 
-const ENTITY_COLUMN = { driver: "driver_id", truck: "truck_id", trailer: "trailer_id" } as const;
+const ENTITY_COLUMN = { driver: "driver_id", truck: "truck_id", trailer: "trailer_id", work_order: "work_order_id" } as const;
 
 /** Current (not archived) documents of one driver, truck or trailer, newest first. [] if the role may not see them (RLS). */
 export async function listDocuments(organizationId: string, entity: DocumentEntity, entityId: string): Promise<DocumentRow[]> {

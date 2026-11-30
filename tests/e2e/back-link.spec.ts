@@ -6,6 +6,8 @@ test("Back returns to the list as it was, or to the list when opened directly", 
   await page.goto("/trucks?q=101");
   await page.getByRole("link", { name: "101", exact: true }).first().click();
   await expect(page).toHaveURL(/\/trucks\/[0-9a-f-]+$/);
+  // Until the page is interactive, Back is a plain link to the list (the fallback); wait so it goes back in history.
+  await page.waitForLoadState("networkidle");
   await page.getByRole("link", { name: "← Back" }).click();
   await expect(page).toHaveURL(/\/trucks\?q=101$/); // the search is kept
 

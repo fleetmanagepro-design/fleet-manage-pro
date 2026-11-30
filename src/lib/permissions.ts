@@ -15,6 +15,8 @@ export const PERMISSIONS = [
   "fleet.status",
   "fleet.sell",
   "fleet.correct_readings",
+  "maintenance.view",
+  "maintenance.edit",
   "drivers.view",
   "drivers.edit",
   "pay.view",

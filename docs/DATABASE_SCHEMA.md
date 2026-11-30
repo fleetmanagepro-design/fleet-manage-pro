@@ -215,6 +215,13 @@ Computed (view `load_financials`): total_revenue_cents, total_miles, rpm, direct
 **recurring_costs**: id, organization_id, name, category_id, amount_cents, frequency (`weekly`/`monthly`/`yearly`), level, truck_id, trailer_id, starts_on, ends_on, last_generated_on
 
 ### Maintenance
+Built in `0006a_work_orders` (11/30/2026): **vendors** (id, organization_id, name unique per org ignoring case,
+phone, email, city, state, notes, archived_at), **work_orders** and **work_order_lines** as below, plus:
+`work_order_number` assigned by trigger (`WO-1001`…, counter `work_order_number`), `void_reason`/`voided_at`/
+`voided_by`, `notes`; lines have a generated `total_cents = round(quantity × unit_cost_cents)`. Status changes only
+through `close_work_order()` / `void_work_order()`; a trigger moves the asset to/from `in_shop`. Documents can be
+attached to a work order (`documents.work_order_id`, types invoice / estimate / photo / other).
+
 **work_orders**: id, organization_id, work_order_number, asset_type, truck_id, trailer_id, wo_type (`repair`/`preventive`/`inspection`/`breakdown`/`tire`), status (`open`/`closed`/`voided`), opened_on, closed_on, odometer_at_service, vendor, in_house bool, downtime_days numeric(5,1), description, pm_schedule_id
 **work_order_lines**: id, organization_id, work_order_id, line_type (`part`/`labor`/`fee`), description, quantity numeric(10,2), unit_cost_cents, total_cents
 **pm_templates**: id, organization_id, name, applies_to (`truck`/`trailer`/`reefer`), interval_miles, interval_days, interval_hours

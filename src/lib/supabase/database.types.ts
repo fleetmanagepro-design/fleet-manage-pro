@@ -73,14 +73,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "archived_at": string | null,"archived_by": string | null,"doc_type": string,"driver_id": string | null,"entity_type": string,"expires_on": string | null,"file_name": string,"id": string,"mime_type": string,"notes": string | null,"organization_id": string,"size_bytes": number,"storage_path": string,"trailer_id": string | null,"truck_id": string | null,"uploaded_at": string,"uploaded_by": string | null
+                    "archived_at": string | null,"archived_by": string | null,"doc_type": string,"driver_id": string | null,"entity_type": string,"expires_on": string | null,"file_name": string,"id": string,"mime_type": string,"notes": string | null,"organization_id": string,"size_bytes": number,"storage_path": string,"trailer_id": string | null,"truck_id": string | null,"uploaded_at": string,"uploaded_by": string | null,"work_order_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"archived_by"?: string | null,"doc_type": string,"driver_id"?: string | null,"entity_type": string,"expires_on"?: string | null,"file_name": string,"id"?: string,"mime_type": string,"notes"?: string | null,"organization_id": string,"size_bytes": number,"storage_path": string,"trailer_id"?: string | null,"truck_id"?: string | null,"uploaded_at"?: string,"uploaded_by"?: string | null
+                    "archived_at"?: string | null,"archived_by"?: string | null,"doc_type": string,"driver_id"?: string | null,"entity_type": string,"expires_on"?: string | null,"file_name": string,"id"?: string,"mime_type": string,"notes"?: string | null,"organization_id": string,"size_bytes": number,"storage_path": string,"trailer_id"?: string | null,"truck_id"?: string | null,"uploaded_at"?: string,"uploaded_by"?: string | null,"work_order_id"?: string | null
                   }
                   Update: {
-                    "archived_at"?: string | null,"archived_by"?: string | null,"doc_type"?: string,"driver_id"?: string | null,"entity_type"?: string,"expires_on"?: string | null,"file_name"?: string,"id"?: string,"mime_type"?: string,"notes"?: string | null,"organization_id"?: string,"size_bytes"?: number,"storage_path"?: string,"trailer_id"?: string | null,"truck_id"?: string | null,"uploaded_at"?: string,"uploaded_by"?: string | null
+                    "archived_at"?: string | null,"archived_by"?: string | null,"doc_type"?: string,"driver_id"?: string | null,"entity_type"?: string,"expires_on"?: string | null,"file_name"?: string,"id"?: string,"mime_type"?: string,"notes"?: string | null,"organization_id"?: string,"size_bytes"?: number,"storage_path"?: string,"trailer_id"?: string | null,"truck_id"?: string | null,"uploaded_at"?: string,"uploaded_by"?: string | null,"work_order_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -106,6 +106,12 @@ isOneToOne: false
       columns: ["organization_id","truck_id"]
 isOneToOne: false
       referencedRelation: "trucks"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "documents_organization_id_work_order_id_fkey"
+      columns: ["organization_id","work_order_id"]
+isOneToOne: false
+      referencedRelation: "work_orders"
       referencedColumns: ["organization_id","id"]
     }
                   ]
@@ -677,6 +683,84 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"vendors": {
+                  Row: {
+                    "archived_at": string | null,"city": string | null,"created_at": string,"created_by": string | null,"email": string | null,"id": string,"name": string,"notes": string | null,"organization_id": string,"phone": string | null,"state": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"city"?: string | null,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"name": string,"notes"?: string | null,"organization_id": string,"phone"?: string | null,"state"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"city"?: string | null,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"name"?: string,"notes"?: string | null,"organization_id"?: string,"phone"?: string | null,"state"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vendors_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"work_order_lines": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"description": string,"id": string,"line_type": Database["public"]['Enums']["work_order_line_type"],"organization_id": string,"quantity": number,"total_cents": number | null,"unit_cost_cents": number,"work_order_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"description": string,"id"?: string,"line_type": Database["public"]['Enums']["work_order_line_type"],"organization_id": string,"quantity": number,"total_cents"?: never,"unit_cost_cents": number,"work_order_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"line_type"?: Database["public"]['Enums']["work_order_line_type"],"organization_id"?: string,"quantity"?: number,"total_cents"?: never,"unit_cost_cents"?: number,"work_order_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_order_lines_organization_id_work_order_id_fkey"
+      columns: ["organization_id","work_order_id"]
+isOneToOne: false
+      referencedRelation: "work_orders"
+      referencedColumns: ["organization_id","id"]
+    }
+                  ]
+                },"work_orders": {
+                  Row: {
+                    "asset_type": string,"closed_on": string | null,"created_at": string,"created_by": string | null,"description": string,"downtime_days": number | null,"id": string,"in_house": boolean,"notes": string | null,"odometer_at_service": number | null,"opened_on": string,"organization_id": string,"status": Database["public"]['Enums']["work_order_status"],"trailer_id": string | null,"truck_id": string | null,"updated_at": string,"vendor_id": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"wo_type": Database["public"]['Enums']["work_order_type"],"work_order_number": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_type": string,"closed_on"?: string | null,"created_at"?: string,"created_by"?: string | null,"description": string,"downtime_days"?: number | null,"id"?: string,"in_house"?: boolean,"notes"?: string | null,"odometer_at_service"?: number | null,"opened_on": string,"organization_id": string,"status"?: Database["public"]['Enums']["work_order_status"],"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string,"vendor_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"wo_type": Database["public"]['Enums']["work_order_type"],"work_order_number": string
+                  }
+                  Update: {
+                    "asset_type"?: string,"closed_on"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"downtime_days"?: number | null,"id"?: string,"in_house"?: boolean,"notes"?: string | null,"odometer_at_service"?: number | null,"opened_on"?: string,"organization_id"?: string,"status"?: Database["public"]['Enums']["work_order_status"],"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string,"vendor_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"wo_type"?: Database["public"]['Enums']["work_order_type"],"work_order_number"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_orders_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_orders_organization_id_trailer_id_fkey"
+      columns: ["organization_id","trailer_id"]
+isOneToOne: false
+      referencedRelation: "trailers"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "work_orders_organization_id_truck_id_fkey"
+      columns: ["organization_id","truck_id"]
+isOneToOne: false
+      referencedRelation: "trucks"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "work_orders_organization_id_vendor_id_fkey"
+      columns: ["organization_id","vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["organization_id","id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -698,6 +782,9 @@ isOneToOne: false
 "can_edit_load":
 { Args: { "p_load": string }; Returns: boolean
                            },
+"can_edit_work_order":
+{ Args: { "p_work_order": string }; Returns: boolean
+                           },
 "can_grant":
 { Args: { "grants_owner": boolean,"org": string,"perms": (string)[] }; Returns: boolean
                            },
@@ -712,6 +799,9 @@ isOneToOne: false
                            },
 "change_load_status":
 { Args: { "p_deadhead_miles"?: number,"p_delivered_at"?: string,"p_load": string,"p_loaded_miles"?: number,"p_reason"?: string,"p_to": Database["public"]['Enums']["load_status"] }; Returns: undefined
+                           },
+"close_work_order":
+{ Args: { "p_closed_on": string,"p_downtime_days"?: number,"p_odometer"?: number,"p_work_order": string }; Returns: undefined
                            },
 "create_invitation":
 { Args: { "p_email": string,"p_org": string,"p_role_ids": (string)[],"p_token_hash": string }; Returns: string
@@ -762,6 +852,9 @@ isOneToOne: false
 "next_load_number":
 { Args: { "p_org": string }; Returns: string
                            },
+"next_work_order_number":
+{ Args: { "p_org": string }; Returns: string
+                           },
 "org_today":
 { Args: { "org": string }; Returns: string
                            },
@@ -794,10 +887,13 @@ isOneToOne: false
                            },
 "void_driver_statement":
 { Args: { "p_reason": string,"p_statement": string }; Returns: undefined
+                           },
+"void_work_order":
+{ Args: { "p_reason": string,"p_work_order": string }; Returns: undefined
                            }
           }
           Enums: {
-            "accessorial_type": "detention"|"layover"|"lumper"|"tonu"|"stop_off"|"other"|"on_time_bonus"|"late_penalty","asset_status": "active"|"in_shop"|"out_of_service"|"sold","asset_type": "truck"|"trailer","audit_action": "insert"|"update"|"void"|"delete","cdl_class": "A"|"B"|"C","customer_status": "active"|"inactive"|"do_not_use","customer_type": "broker"|"shipper"|"both","deduction_kind": "percent_of_gross"|"fixed_weekly"|"per_mile","driver_status": "active"|"inactive"|"terminated","driver_type": "company"|"owner_operator"|"team","load_event_kind": "status_change"|"assignment_override","load_status": "planned"|"dispatched"|"at_pickup"|"in_transit"|"delivered"|"invoiced"|"paid"|"cancelled","meter_source": "manual"|"fuel"|"work_order"|"load","meter_type": "odometer"|"hubodometer"|"reefer_hours","miles_basis": "loaded"|"all","org_role": "owner"|"admin"|"fleet_director"|"fleet_manager"|"dispatcher"|"maintenance"|"accounting"|"viewer","ownership_type": "owned"|"financed"|"leased","pay_type": "per_mile"|"percent"|"flat","percent_basis": "linehaul"|"linehaul_fsc"|"total","statement_line_type": "load"|"extra"|"deduction"|"carryover","stop_type": "pickup"|"delivery","trailer_type": "dry_van"|"reefer"|"flatbed"|"step_deck"|"other"
+            "accessorial_type": "detention"|"layover"|"lumper"|"tonu"|"stop_off"|"other"|"on_time_bonus"|"late_penalty","asset_status": "active"|"in_shop"|"out_of_service"|"sold","asset_type": "truck"|"trailer","audit_action": "insert"|"update"|"void"|"delete","cdl_class": "A"|"B"|"C","customer_status": "active"|"inactive"|"do_not_use","customer_type": "broker"|"shipper"|"both","deduction_kind": "percent_of_gross"|"fixed_weekly"|"per_mile","driver_status": "active"|"inactive"|"terminated","driver_type": "company"|"owner_operator"|"team","load_event_kind": "status_change"|"assignment_override","load_status": "planned"|"dispatched"|"at_pickup"|"in_transit"|"delivered"|"invoiced"|"paid"|"cancelled","meter_source": "manual"|"fuel"|"work_order"|"load","meter_type": "odometer"|"hubodometer"|"reefer_hours","miles_basis": "loaded"|"all","org_role": "owner"|"admin"|"fleet_director"|"fleet_manager"|"dispatcher"|"maintenance"|"accounting"|"viewer","ownership_type": "owned"|"financed"|"leased","pay_type": "per_mile"|"percent"|"flat","percent_basis": "linehaul"|"linehaul_fsc"|"total","statement_line_type": "load"|"extra"|"deduction"|"carryover","stop_type": "pickup"|"delivery","trailer_type": "dry_van"|"reefer"|"flatbed"|"step_deck"|"other","work_order_line_type": "part"|"labor"|"fee","work_order_status": "open"|"closed"|"voided","work_order_type": "repair"|"preventive"|"inspection"|"breakdown"|"tire"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -913,7 +1009,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "accessorial_type": ["detention", "layover", "lumper", "tonu", "stop_off", "other", "on_time_bonus", "late_penalty"],"asset_status": ["active", "in_shop", "out_of_service", "sold"],"asset_type": ["truck", "trailer"],"audit_action": ["insert", "update", "void", "delete"],"cdl_class": ["A", "B", "C"],"customer_status": ["active", "inactive", "do_not_use"],"customer_type": ["broker", "shipper", "both"],"deduction_kind": ["percent_of_gross", "fixed_weekly", "per_mile"],"driver_status": ["active", "inactive", "terminated"],"driver_type": ["company", "owner_operator", "team"],"load_event_kind": ["status_change", "assignment_override"],"load_status": ["planned", "dispatched", "at_pickup", "in_transit", "delivered", "invoiced", "paid", "cancelled"],"meter_source": ["manual", "fuel", "work_order", "load"],"meter_type": ["odometer", "hubodometer", "reefer_hours"],"miles_basis": ["loaded", "all"],"org_role": ["owner", "admin", "fleet_director", "fleet_manager", "dispatcher", "maintenance", "accounting", "viewer"],"ownership_type": ["owned", "financed", "leased"],"pay_type": ["per_mile", "percent", "flat"],"percent_basis": ["linehaul", "linehaul_fsc", "total"],"statement_line_type": ["load", "extra", "deduction", "carryover"],"stop_type": ["pickup", "delivery"],"trailer_type": ["dry_van", "reefer", "flatbed", "step_deck", "other"]
+            "accessorial_type": ["detention", "layover", "lumper", "tonu", "stop_off", "other", "on_time_bonus", "late_penalty"],"asset_status": ["active", "in_shop", "out_of_service", "sold"],"asset_type": ["truck", "trailer"],"audit_action": ["insert", "update", "void", "delete"],"cdl_class": ["A", "B", "C"],"customer_status": ["active", "inactive", "do_not_use"],"customer_type": ["broker", "shipper", "both"],"deduction_kind": ["percent_of_gross", "fixed_weekly", "per_mile"],"driver_status": ["active", "inactive", "terminated"],"driver_type": ["company", "owner_operator", "team"],"load_event_kind": ["status_change", "assignment_override"],"load_status": ["planned", "dispatched", "at_pickup", "in_transit", "delivered", "invoiced", "paid", "cancelled"],"meter_source": ["manual", "fuel", "work_order", "load"],"meter_type": ["odometer", "hubodometer", "reefer_hours"],"miles_basis": ["loaded", "all"],"org_role": ["owner", "admin", "fleet_director", "fleet_manager", "dispatcher", "maintenance", "accounting", "viewer"],"ownership_type": ["owned", "financed", "leased"],"pay_type": ["per_mile", "percent", "flat"],"percent_basis": ["linehaul", "linehaul_fsc", "total"],"statement_line_type": ["load", "extra", "deduction", "carryover"],"stop_type": ["pickup", "delivery"],"trailer_type": ["dry_van", "reefer", "flatbed", "step_deck", "other"],"work_order_line_type": ["part", "labor", "fee"],"work_order_status": ["open", "closed", "voided"],"work_order_type": ["repair", "preventive", "inspection", "breakdown", "tire"]
           }
         }
 } as const

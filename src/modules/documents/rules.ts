@@ -5,13 +5,14 @@ import type { PermissionSet } from "@/lib/permissions";
  * Mirrors the database (0008a): the types per entity, PDF/JPG/PNG up to 20 MB, who sees and adds them.
  */
 
-export const DOCUMENT_ENTITIES = ["driver", "truck", "trailer"] as const;
+export const DOCUMENT_ENTITIES = ["driver", "truck", "trailer", "work_order"] as const;
 export type DocumentEntity = (typeof DOCUMENT_ENTITIES)[number];
 
 export const DOC_TYPES = {
   driver: ["cdl", "medical_card", "mvr", "drug_test", "application", "other"],
   truck: ["registration", "insurance", "annual_inspection", "lease_title", "permits", "other"],
   trailer: ["registration", "annual_inspection", "lease_title", "other"],
+  work_order: ["invoice", "estimate", "photo", "other"],
 } as const satisfies Record<DocumentEntity, readonly string[]>;
 
 export const DOC_TYPE_LABELS: Record<string, string> = {
@@ -25,6 +26,9 @@ export const DOC_TYPE_LABELS: Record<string, string> = {
   annual_inspection: "Annual inspection",
   lease_title: "Lease / title",
   permits: "IFTA / permits",
+  invoice: "Invoice",
+  estimate: "Estimate",
+  photo: "Photo",
   other: "Other",
 };
 
@@ -53,8 +57,10 @@ export const documentPath = (organizationId: string, entity: DocumentEntity, doc
   `${organizationId}/${entity}/${documentId}/${safeFileName(fileName)}`;
 
 /** Seeing follows the entity (drivers / trucks and trailers); adding and removing are permissions. Mirrors 0009b. */
-export const canViewDocuments = (p: PermissionSet, entity: DocumentEntity) =>
-  p.has(entity === "driver" ? "drivers.view" : "fleet.view");
+const VIEW_PERMISSION = {
+  driver: "drivers.view", truck: "fleet.view", trailer: "fleet.view", work_order: "maintenance.view",
+} as const satisfies Record<DocumentEntity, string>;
+export const canViewDocuments = (p: PermissionSet, entity: DocumentEntity) => p.has(VIEW_PERMISSION[entity]);
 export const canAddDocuments = (p: PermissionSet, entity: DocumentEntity) => canViewDocuments(p, entity) && p.has("documents.add");
 export const canArchiveDocuments = (p: PermissionSet, entity: DocumentEntity) =>
   canViewDocuments(p, entity) && p.has("documents.remove");

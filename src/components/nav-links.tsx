@@ -12,6 +12,7 @@ import {
   Truck,
   UserRound,
   Users,
+  Wrench,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -25,6 +26,7 @@ export const NAV_ICONS = {
   trucks: Truck,
   trailers: Container,
   drivers: UserRound,
+  maintenance: Wrench,
   pay: BadgeDollarSign,
   members: Users,
   roles: ShieldCheck,
