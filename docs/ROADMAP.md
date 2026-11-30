@@ -182,6 +182,14 @@ Status of the MVP build. Updated at the end of every task.
   delete a company role once nobody has it.
 - Members: each member's roles can be changed (one or more); invitations give one or more roles.
 
+### Maintenance, part 1: work orders (11/30/2026)
+- `0006a_work_orders`: vendors, work orders (numbered WO-1001…), part / labor / fee lines, close and void,
+  documents on work orders, permissions "View / edit maintenance".
+- Opening a work order puts the truck or trailer In shop; closing or voiding the last open one puts it back.
+- Maintenance page (search, status / type / asset / vendor filters), New work order with "+ Add vendor" in place,
+  work order page (lines, totals, close, void, documents), Maintenance tab on trucks and trailers (cost, downtime).
+- Next: PM schedules (with the estimated odometer from dispatch), then tires.
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).
@@ -226,7 +234,7 @@ Categories, expenses (load-direct, equipment, overhead), fuel, recurring costs; 
 load page then includes load-direct expenses.
 
 ### After that (in order)
-6. `0006_maintenance` — work orders, PM, tires
+6. `0006_maintenance` — work orders (done), PM schedules, tires
 7. `0007_invoicing` — invoices, payments, aging
 8. `0008_documents_alerts` — documents, alerts, CSV import
 9. `0010_reporting` — views/functions, dashboard, reports

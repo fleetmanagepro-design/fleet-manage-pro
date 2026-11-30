@@ -53,6 +53,12 @@ describe("who sees, adds and removes documents", () => {
     expect(canArchiveDocuments(remover, "driver")).toBe(false);
     expect(canArchiveDocuments(dispatcher, "truck")).toBe(false);
   });
+
+  it("work order documents follow maintenance access", () => {
+    expect(canViewDocuments(toPermissionSet(["maintenance.view"]), "work_order")).toBe(true);
+    expect(canViewDocuments(dispatcher, "work_order")).toBe(false);
+    expect(canAddDocuments(toPermissionSet(["maintenance.view", "documents.add"]), "work_order")).toBe(true);
+  });
 });
 
 describe("registerDocumentSchema", () => {

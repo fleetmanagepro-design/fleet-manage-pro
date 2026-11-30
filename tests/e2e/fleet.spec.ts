@@ -65,9 +65,12 @@ test("maintenance adds a truck, edits it and records odometer readings", async (
   await expect(page.getByLabel(/This corrects a wrong reading/)).toHaveCount(0);
   await expect(page.getByLabel("Status", { exact: true }).locator("option", { hasText: "Sold" })).toHaveCount(0);
 
-  // Not-built tabs say so
-  await page.getByRole("link", { name: "Maintenance", exact: true }).click();
-  await expect(page.getByText("Maintenance — not built yet")).toBeVisible();
+  // Not-built tabs say so; Maintenance is built
+  const tabs = page.getByRole("navigation", { name: "Sections" });
+  await tabs.getByRole("link", { name: "Expenses", exact: true }).click();
+  await expect(page.getByText("Expenses — not built yet")).toBeVisible();
+  await tabs.getByRole("link", { name: "Maintenance", exact: true }).click();
+  await expect(page.getByText("No work orders yet.")).toBeVisible();
 });
 
 test("admin corrects an odometer reading with a reason", async ({ page }) => {

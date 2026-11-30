@@ -314,6 +314,23 @@ Default PM templates (editable): truck oil & filter service, truck annual inspec
 
 **Tires**: tire record with brand, size, DOT code, purchase date, cost, status (in service / spare / retread / scrapped), current asset + position (e.g. axle 2 left outer), tread depth readings with date. Moving a tire between assets is recorded.
 
+**Decisions of 11/30/2026**
+- Vendors are picked from the company's list; a vendor that isn't on it is added on the spot ("+ Add vendor")
+  from the work order form. A work order is done by a vendor or in house, never both.
+- Opening a work order puts the truck or trailer "In shop"; closing or voiding the last open one puts it back to
+  "Active". Sold and out-of-service assets are left alone.
+- No parts inventory: parts are lines on the work order (this is not a shop system).
+- Work orders are numbered automatically (WO-1001, …). Lines can change only while the work order is open;
+  closed and voided work orders are read-only. Work orders are never deleted: void with a reason.
+- Downtime defaults to the days between opening and closing; it can be changed when closing.
+- Until expenses exist (Task 5), a work order's cost lives on the work order and counts toward maintenance cost.
+  Closing will create the expense once expenses are built.
+- Mileage-based PM uses an estimated odometer: the last reading plus the miles of loads delivered since; every
+  closed work order with an odometer corrects it. (Built with PM schedules.)
+- Tires: dual tires by default; a position can be marked single (wide single). (Built with tires.)
+- Permissions: "View work orders and maintenance costs" and "Open, edit, close and void work orders" (role
+  matrix: everyone views; owner, admin, maintenance, Fleet Director and Fleet Manager edit).
+
 **AC**
 - Overdue PM appears on the dashboard and on the asset.
 - Maintenance CPM per asset is computed from closed work orders and tire costs.

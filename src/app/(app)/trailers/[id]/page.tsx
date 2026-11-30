@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
+import { AssetMaintenance } from "@/modules/maintenance/components/asset-maintenance";
 import { DocumentsSection } from "@/modules/documents/components/documents-section";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -45,7 +46,6 @@ export default function TrailerPage({ params, searchParams }: PageProps<"/traile
 const NOT_BUILT: Record<string, string> = {
   loads: "Loads this trailer moved on will appear here once dispatch is built. Trailer miles come from those loads.",
   expenses: "Repairs, tires and lease payments for this trailer will appear here once expenses are built.",
-  maintenance: "Work orders, PM schedules and tires by position will appear here once maintenance is built.",
 };
 
 async function TrailerDetail({ params, searchParams }: Pick<PageProps<"/trailers/[id]">, "params" | "searchParams">) {
@@ -95,6 +95,11 @@ async function TrailerDetail({ params, searchParams }: Pick<PageProps<"/trailers
               timeZone={active.timezone} today={today} readOnly={archived} />
           </Suspense>
         </SectionCard>
+      ) : tab === "maintenance" ? (
+        <Suspense fallback={<PageLoading />}>
+          <AssetMaintenance organizationId={active.organizationId} permissions={perms} kind="trailer" id={trailer.id}
+            readOnly={archived || sold} />
+        </Suspense>
       ) : tab !== "overview" ? (
         <NotBuiltYet title={tab[0].toUpperCase() + tab.slice(1)}>{NOT_BUILT[tab]}</NotBuiltYet>
       ) : (
