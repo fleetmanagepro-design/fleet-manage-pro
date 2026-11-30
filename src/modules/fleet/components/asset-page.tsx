@@ -67,6 +67,7 @@ export function ListFilters({
   statusOptions = ASSET_STATUS_OPTIONS,
   search,
   searchPlaceholder,
+  extra,
 }: {
   status?: string;
   includeArchived: boolean;
@@ -74,6 +75,8 @@ export function ListFilters({
   /** Shows a search box (name `q`) when a placeholder is given. */
   search?: string | null;
   searchPlaceholder?: string;
+  /** More filter controls, placed before "Show archived". */
+  extra?: ReactNode;
 }) {
   return (
     <form method="get" className="flex flex-wrap items-center gap-3 text-sm" role="search">
@@ -87,6 +90,7 @@ export function ListFilters({
           <NativeSelectOption key={value} value={value}>{label}</NativeSelectOption>
         ))}
       </NativeSelect>
+      {extra}
       <label className="flex items-center gap-2">
         <input type="checkbox" name="archived" value="1" defaultChecked={includeArchived} />
         Show archived

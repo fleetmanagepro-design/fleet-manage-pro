@@ -8,6 +8,8 @@ export const PERMISSIONS = [
   "loads.view",
   "loads.edit",
   "loads.override",
+  "dispatch.see_all",
+  "dispatch.teams",
   "customers.view",
   "customers.edit",
   "fleet.view",

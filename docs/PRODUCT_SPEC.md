@@ -22,7 +22,7 @@ Most small-carrier tools track loads well but treat costs as an afterthought. Fl
 | Admin | Office manager | Everything except billing and deleting the company |
 | Fleet Director | Runs the fleet day to day | Members, loads, customers, trucks, trailers, drivers, driver pay and statements, documents, pay on the dashboard; not company settings or the audit log |
 | Fleet Manager | Fleet / operations manager | Loads and dispatch, trucks and trailers, drivers, adding documents; sees customers; no pay, no members |
-| Dispatcher | Dispatch staff | Loads, drivers, trucks, trailers; sees load revenue, not company P&L |
+| Dispatcher | Dispatch staff | Loads, drivers, trucks, trailers; sees load revenue, not company P&L. Sees only their own drivers and those drivers' trucks (§4.4a) |
 | Maintenance | Shop / fleet manager | Trucks, trailers, maintenance, tires, related expenses |
 | Accounting | Bookkeeper | Expenses, invoices, payments, reports |
 | Viewer | Investor / partner | Read-only dashboards and reports |
@@ -252,6 +252,31 @@ Fields: name, type (broker / shipper / both), MC number, contact(s), billing ema
 **AC**
 - Dispatcher can create a 2-stop load and assign it in under 1 minute.
 - Load detail shows revenue, direct costs, contribution, estimated profit and RPM.
+
+### 4.4a Dispatch teams and visibility (decisions of 11/30/2026)
+- **A driver has a dispatcher** (any member of the company). A dispatcher sees only their own drivers and the trucks
+  those drivers use as their default truck. Trailers stay visible to everyone who sees the fleet (they move between
+  trucks all the time).
+- **Dispatch teams**: a team has a name, a leader and dispatchers; a dispatcher is on one team at most. The leader sees
+  the drivers and trucks of every dispatcher on the team and can move drivers between them (and to themselves).
+  A team leader is simply a member set as a team's leader; there is no separate role.
+- **Who sees everything**: the permission "See all drivers, trucks and loads". Every built-in role has it except
+  Dispatcher. Existing custom roles kept it when it was introduced.
+- **Who manages teams**: owners and admins ("Manage dispatch teams"): create, rename and delete teams, choose leaders
+  and dispatchers, and give any driver to any dispatcher (Settings → Dispatch teams; the driver's page).
+- A driver without a dispatcher, and a truck no visible driver uses, are seen only with "See all". A driver added by
+  someone who doesn't see all is theirs. When a member is removed, their drivers are left without a dispatcher.
+- What hangs off a truck or driver follows it: readings, work orders, PM, tires on it, documents, pay. Spare tires and
+  trailer maintenance stay visible.
+- The database enforces all of this (RLS), not only the screens.
+- **Loads (part 2, next):** a load remembers its dispatcher — whoever created it, or the assigned driver's dispatcher
+  when created by someone who sees all. Old loads stay with the old dispatcher when a driver moves. The team leader
+  and owners/admins can change a load's dispatcher.
+
+**AC**
+- A dispatcher can't see another dispatcher's drivers or trucks, in lists, by address, or in search.
+- A team leader sees the whole team and can move a driver from one of their dispatchers to another.
+- A user from another company sees none of it.
 
 ### 4.5 Trucks
 Fields: unit #, VIN, year, make, model, plate + state, ownership (owned / financed / leased), purchase date & price, current odometer, status (active / in shop / out of service / sold), assigned driver, registration expiry, annual inspection date, insurance expiry, notes, documents.

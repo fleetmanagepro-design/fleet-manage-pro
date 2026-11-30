@@ -27,6 +27,9 @@ import { listDriverStatements } from "@/modules/drivers/statement-queries";
 import { describeDeduction } from "@/modules/drivers/calculations";
 import { formatCents } from "@/lib/money";
 import { DetailList, PageLoading, SectionCard } from "@/modules/fleet/components/asset-page";
+import { DriverDispatcherForm } from "@/modules/dispatch-teams/components/team-forms";
+import { listPeople, listTeams } from "@/modules/dispatch-teams/queries";
+import { canChangeDispatcher, dispatcherChoices } from "@/modules/dispatch-teams/scope";
 
 export const metadata = { title: "Driver · Fleet Manage Pro" };
 
@@ -39,7 +42,7 @@ export default function DriverPage({ params }: PageProps<"/drivers/[id]">) {
 }
 
 async function DriverDetail({ params }: Pick<PageProps<"/drivers/[id]">, "params">) {
-  const { active } = await requirePermission("drivers.view");
+  const { user, active } = await requirePermission("drivers.view");
   const id = z.uuid().safeParse((await params).id);
   const driver = id.success ? await getDriver(active.organizationId, id.data) : null;
   if (!driver) notFound();
@@ -48,6 +51,11 @@ async function DriverDetail({ params }: Pick<PageProps<"/drivers/[id]">, "params
   const archived = !!driver.archived_at;
   const name = `${driver.first_name} ${driver.last_name}`;
   const editable = canEditDrivers(active.permissions);
+  const [teams, people] = await Promise.all([listTeams(active.organizationId), listPeople(active.organizationId)]);
+  const canManageTeams = active.permissions.has("dispatch.teams");
+  const dispatcherName = driver.dispatcher_id ? people.find((p) => p.userId === driver.dispatcher_id)?.name ?? "—" : null;
+  const changeDispatcher = !archived
+    && canChangeDispatcher({ userId: user.id, canManageTeams, teams, currentDispatcher: driver.dispatcher_id });
 
   return (
     <div className="grid max-w-5xl gap-5">
@@ -72,6 +80,10 @@ async function DriverDetail({ params }: Pick<PageProps<"/drivers/[id]">, "params
         <SectionCard title="Details">
           <DetailList
             rows={[
+              ["Dispatcher", changeDispatcher ? (
+                <DriverDispatcherForm key="dispatcher" driverId={driver.id} current={driver.dispatcher_id} allowNone={canManageTeams}
+                  people={dispatcherChoices({ userId: user.id, canManageTeams, teams, members: people })} />
+              ) : dispatcherName],
               ["Phone", driver.phone],
               ["Email", driver.email],
               ["Hire date", driver.hire_date ? formatCalendarDate(driver.hire_date) : null],

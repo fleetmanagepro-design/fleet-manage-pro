@@ -33,7 +33,7 @@ select throws_ok($$ select * from public.drivers $$, '42501', null, 'anon cannot
 select pg_temp.logout();
 
 select pg_temp.login('10000000-0000-4000-8000-000000000003'); -- dispatcher
-select is((select count(*)::int from public.drivers), 14, 'dispatcher sees Org A drivers');
+select is((select count(*)::int from public.drivers), 11, 'dispatcher sees their own 11 Org A drivers (0011a)');
 select is((select count(*)::int from public.driver_pay_rules), 0, 'dispatcher sees no pay rules');
 select pg_temp.logout();
 

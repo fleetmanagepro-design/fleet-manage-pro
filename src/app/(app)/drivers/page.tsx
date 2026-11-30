@@ -13,6 +13,9 @@ import { DRIVER_STATUSES, DRIVER_STATUS_LABELS, DRIVER_TYPE_LABELS, type DriverS
 import { canEditDrivers } from "@/modules/drivers/permissions";
 import { listDrivers } from "@/modules/drivers/queries";
 import { ListFilters, PageLoading } from "@/modules/fleet/components/asset-page";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { listPeople, listTeams } from "@/modules/dispatch-teams/queries";
+import { coveredDispatchers, leadsATeam } from "@/modules/dispatch-teams/scope";
 
 export const metadata = { title: "Drivers · Fleet Manage Pro" };
 
@@ -27,13 +30,27 @@ export default function DriversPage({ searchParams }: PageProps<"/drivers">) {
 }
 
 async function Drivers({ searchParams }: Pick<PageProps<"/drivers">, "searchParams">) {
-  const { active } = await requirePermission("drivers.view");
+  const { user, active } = await requirePermission("drivers.view");
   const sp = await searchParams;
   const status = DRIVER_STATUSES.includes(sp.status as DriverStatus) ? (sp.status as DriverStatus) : undefined;
   const includeArchived = sp.archived === "1";
   const term = searchTerm(sp.q);
-  const drivers = (await listDrivers(active.organizationId, { status, includeArchived }))
-    .filter((d) => matchesTerm([d.first_name, d.last_name, d.phone, d.email, d.cdl_number, d.default_truck?.unit_number], term));
+  const [allDrivers, teams, people] = await Promise.all([
+    listDrivers(active.organizationId, { status, includeArchived }),
+    listTeams(active.organizationId),
+    listPeople(active.organizationId),
+  ]);
+  const nameOf = new Map(people.map((p) => [p.userId, p.name]));
+  // The dispatcher filter is shown to whoever sees more than their own drivers.
+  const seesAll = active.permissions.has("dispatch.see_all");
+  const dispatcherOptions = seesAll
+    ? people
+    : leadsATeam(user.id, teams) ? people.filter((p) => coveredDispatchers(user.id, teams).has(p.userId)) : [];
+  const dispatcher = typeof sp.dispatcher === "string" && (sp.dispatcher === "none" || nameOf.has(sp.dispatcher)) ? sp.dispatcher : "";
+  const drivers = allDrivers
+    .filter((d) => !dispatcher || (dispatcher === "none" ? !d.dispatcher_id : d.dispatcher_id === dispatcher))
+    .filter((d) => matchesTerm([d.first_name, d.last_name, d.phone, d.email, d.cdl_number, d.default_truck?.unit_number,
+      d.dispatcher_id ? nameOf.get(d.dispatcher_id) : null], term));
   const today = todayIn(active.timezone);
 
   return (
@@ -42,12 +59,22 @@ async function Drivers({ searchParams }: Pick<PageProps<"/drivers">, "searchPara
         <h1 className="text-2xl font-semibold tracking-tight">Drivers</h1>
         {canEditDrivers(active.permissions) && <Link href="/drivers/new" className={buttonVariants()}>Add driver</Link>}
       </div>
-      <ListFilters status={status} includeArchived={includeArchived} statusOptions={STATUS_OPTIONS} search={term} searchPlaceholder="Name, phone, CDL #, truck" />
+      <ListFilters status={status} includeArchived={includeArchived} statusOptions={STATUS_OPTIONS} search={term}
+        searchPlaceholder="Name, phone, CDL #, truck"
+        extra={dispatcherOptions.length > 0 && (
+          <NativeSelect name="dispatcher" defaultValue={dispatcher} aria-label="Filter by dispatcher" size="sm" className="min-w-44">
+            <NativeSelectOption value="">All dispatchers</NativeSelectOption>
+            {seesAll && <NativeSelectOption value="none">No dispatcher</NativeSelectOption>}
+            {[...dispatcherOptions].sort((a, b) => a.name.localeCompare(b.name)).map((p) => (
+              <NativeSelectOption key={p.userId} value={p.userId}>{p.name}</NativeSelectOption>
+            ))}
+          </NativeSelect>
+        )} />
       <Card>
         <CardContent>
           {drivers.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              {status || includeArchived || term ? "No drivers match these filters." : "No drivers yet."}
+              {status || includeArchived || term || dispatcher ? "No drivers match these filters." : "No drivers yet."}
             </p>
           ) : (
             <Table>
@@ -57,6 +84,7 @@ async function Drivers({ searchParams }: Pick<PageProps<"/drivers">, "searchPara
                   <TableHead>Type</TableHead>
                   <TableHead>Phone</TableHead>
                   <TableHead>Truck</TableHead>
+                  <TableHead>Dispatcher</TableHead>
                   <TableHead>CDL expires</TableHead>
                   <TableHead>Medical expires</TableHead>
                   <TableHead>Status</TableHead>
@@ -78,6 +106,7 @@ async function Drivers({ searchParams }: Pick<PageProps<"/drivers">, "searchPara
                           <Link href={`/trucks/${d.default_truck.id}`} className="hover:underline">{d.default_truck.unit_number}</Link>
                         ) : "—"}
                       </TableCell>
+                      <TableCell>{d.dispatcher_id ? nameOf.get(d.dispatcher_id) ?? "—" : "—"}</TableCell>
                       <TableCell>{formatCalendarDate(d.cdl_expires_on)}</TableCell>
                       <TableCell>{formatCalendarDate(d.medical_card_expires_on)}</TableCell>
                       <TableCell><DriverStatusBadge status={d.status} archived={!!d.archived_at} /></TableCell>

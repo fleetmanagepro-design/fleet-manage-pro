@@ -209,6 +209,15 @@ Status of the MVP build. Updated at the end of every task.
 - Maintenance (Task 6) is done. Not yet: maintenance cost per mile per asset (needs expenses, Task 5), work order
   links on tire events in the UI.
 
+### Dispatch visibility, part 1: teams, drivers and trucks (11/30/2026)
+- `0011a_dispatch_teams`: dispatch teams with a leader, a dispatcher on every driver, permissions "See all drivers,
+  trucks and loads" (everyone but Dispatcher) and "Manage dispatch teams" (owner, admin). RLS limits drivers, trucks and
+  everything on them; trailers stay visible.
+- Settings → Dispatch teams; "Dispatcher" on the driver's page (owners/admins: anyone; team leader: within the team);
+  Dispatcher column and filter on the drivers list.
+- Seed: dispatch2@ (Priya) and teamlead@ (Carla, Team North).
+- Next: part 2, loads (a load's dispatcher, visibility on the list, board and dashboard).
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).

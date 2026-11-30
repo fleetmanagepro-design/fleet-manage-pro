@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Truck,
   UserRound,
+  UsersRound,
   Users,
   Wrench,
 } from "lucide-react";
@@ -30,6 +31,7 @@ export const NAV_ICONS = {
   pay: BadgeDollarSign,
   members: Users,
   roles: ShieldCheck,
+  teams: UsersRound,
 } satisfies Record<string, LucideIcon>;
 
 export type NavLinkItem = { href: string; label: string; icon: keyof typeof NAV_ICONS };
