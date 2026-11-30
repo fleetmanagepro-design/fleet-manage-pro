@@ -345,6 +345,18 @@ Default PM templates (editable): truck oil & filter service, truck annual inspec
   service (its odometer, or the estimate when none was entered).
 - Shown on Maintenance → PM schedule (overdue first, filter by status), on each asset's Maintenance tab and on the
   dashboard (overdue and due soon).
+
+**Tires** (built 12/01/2026, `0006c_tires`)
+- Positions: truck steer left/right + drive axles 1–2 with duals (outer/inner, left/right) = 10; trailer axles 1–2
+  with duals = 8. "Wide single tires" on the asset (drive axles on a truck, all axles on a trailer) gives one tire per
+  side. An asset can't switch while tires sit on positions that would disappear.
+- New tires are spares. A spare is mounted on a free position; a mounted tire is moved (trading places with a tire
+  already there), removed back to spares, to the retreader or scrapped; a tire back from retread is a spare again.
+  Tread checks and repairs (with cost) at any time; only an unmounted tire is scrapped.
+- Every step is an event with date, miles, position and cost, so the history shows every asset and position.
+- Cost per mile of a tire = (purchase + repairs + retreads) / miles run, where miles run are counted from each
+  mounting to its removal (to the estimated miles now while mounted).
+- Low tread is flagged at 6/32" on steer tires and 4/32" on others.
 - Permissions: "View work orders and maintenance costs" and "Open, edit, close and void work orders" (role
   matrix: everyone views; owner, admin, maintenance, Fleet Director and Fleet Manager edit).
 

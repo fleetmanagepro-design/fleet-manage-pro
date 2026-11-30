@@ -118,3 +118,58 @@ export const recordPmServiceSchema = z.object({
   miles: optionalMeterValue,
   hours: optionalMeterValue,
 });
+
+// ---------------------------------------------------------------------------
+// Tires (0006c)
+// ---------------------------------------------------------------------------
+
+const tread = z.preprocess(blank, z.coerce.number({ error: "Tread must be a number" }).int({ error: "Tread in whole 32nds" })
+  .min(0, { error: "Tread can't be negative" }).max(40, { error: "Tread is at most 40/32" }).optional());
+const optionalDate = z.preprocess(blank, z.string().refine(isCalendarDate, { error: "Enter a valid date" }).optional());
+
+export const addTireSchema = z.object({
+  brand: z.string().trim().min(1, { error: "Enter the brand" }).max(60),
+  model: optionalText(60),
+  size: z.string().trim().min(1, { error: "Enter the size, e.g. 295/75R22.5" }).max(30),
+  dotCode: optionalText(20),
+  purchasedOn: optionalDate,
+  costCents: optionalDollarsAsCents,
+  vendorId: z.preprocess(blank, z.uuid().optional()),
+  tread32nds: tread,
+  notes: optionalText(1000),
+  count: z.preprocess(blank, z.coerce.number().int().min(1, { error: "At least 1" }).max(20, { error: "Up to 20 at once" }).optional()),
+});
+
+export const mountTireSchema = z.object({
+  tireId: z.uuid({ error: "Choose a tire" }),
+  asset: z.string().regex(/^(truck|trailer):[0-9a-f-]{36}$/i, { error: "Choose a truck or trailer" })
+    .transform((v) => { const [kind, id] = v.split(":") as ["truck" | "trailer", string]; return { kind, id }; }),
+  position: z.string().regex(/^[A-Z0-9]+-[A-Z]+$/, { error: "Choose a position" }),
+  on: requiredDate("date"),
+  miles: optionalMeterValue,
+});
+
+export const removeTireSchema = z.object({
+  tireId: z.uuid(),
+  to: z.enum(["spare", "retread", "scrapped"], { error: "Choose where it goes" }),
+  on: requiredDate("date"),
+  miles: optionalMeterValue,
+  tread32nds: tread,
+  note: optionalText(500),
+});
+
+export const rotateTireSchema = z.object({
+  tireId: z.uuid(),
+  position: z.string().regex(/^[A-Z0-9]+-[A-Z]+$/, { error: "Choose a position" }),
+  on: requiredDate("date"),
+  miles: optionalMeterValue,
+});
+
+export const tireEventSchema = z.object({
+  tireId: z.uuid(),
+  type: z.enum(["tread_check", "repaired", "retreaded", "scrapped"]),
+  on: requiredDate("date"),
+  tread32nds: tread,
+  costCents: optionalDollarsAsCents,
+  note: optionalText(500),
+}).refine((d) => d.type !== "tread_check" || d.tread32nds !== undefined, { error: "Enter the tread depth", path: ["tread32nds"] });

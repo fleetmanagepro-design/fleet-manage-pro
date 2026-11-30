@@ -446,3 +446,55 @@ from (select id, hubodometer, reefer_hours, trailer_type, row_number() over (ord
       from public.trailers where organization_id = 'a0000000-0000-4000-8000-000000000001') tr,
      public.pm_templates t
 where s.trailer_id = tr.id and t.id = s.pm_template_id;
+
+-- ---------------------------------------------------------------------------
+-- Tires (0006c): full sets on trucks 101–102 and trailer 5301, a few spares, one tire's longer history.
+-- Written directly (the seed runs as the database owner); the app uses add_tire / mount_tire / … .
+-- ---------------------------------------------------------------------------
+do $$
+declare
+  v_org constant uuid := 'a0000000-0000-4000-8000-000000000001';
+  a record;
+  p text;
+  i int := 0;
+  v_tire uuid;
+  v_kind public.asset_type;
+begin
+  for a in
+    select 'truck'::public.asset_type as kind, id, unit_number, current_odometer as miles from public.trucks
+      where organization_id = v_org and unit_number in ('101', '102')
+    union all
+    select 'trailer', id, unit_number, hubodometer from public.trailers where organization_id = v_org and unit_number = '5301'
+  loop
+    v_kind := a.kind;
+    foreach p in array public.tire_positions(v_kind, false) loop
+      i := i + 1;
+      insert into public.tires (organization_id, brand, model, size, dot_code, purchased_on, cost_cents, status, asset_type,
+        truck_id, trailer_id, position, tread_32nds)
+      values (v_org,
+        case when p like 'STEER%' then 'Michelin' when v_kind = 'trailer' then 'Bridgestone' else 'Goodyear' end,
+        case when p like 'STEER%' then 'X Line Energy Z' when v_kind = 'trailer' then 'R197' else 'Fuel Max RTD' end,
+        case when v_kind = 'trailer' then '11R22.5' else '295/75R22.5' end,
+        'DOT' || lpad(i::text, 4, '0') || 'X' || (20 + i % 5),
+        current_date - (200 + i), (case when p like 'STEER%' then 58900 when v_kind = 'trailer' then 41500 else 52400 end),
+        'in_service', v_kind, case when v_kind = 'truck' then a.id end, case when v_kind = 'trailer' then a.id end, p,
+        case when p like 'STEER%' then 14 + i % 4 else 18 + i % 6 end)
+      returning id into v_tire;
+      insert into public.tire_events (organization_id, tire_id, event_type, event_on, asset_type, truck_id, trailer_id, position, miles, tread_32nds, cost_cents)
+      values (v_org, v_tire, 'purchased', current_date - (200 + i), null, null, null, null, null, 26, (select cost_cents from public.tires where id = v_tire)),
+             (v_org, v_tire, 'mounted', current_date - (195 + i), v_kind, case when v_kind = 'truck' then a.id end,
+              case when v_kind = 'trailer' then a.id end, p, greatest(coalesce(a.miles, 0) - 48000, 0), null, null),
+             (v_org, v_tire, 'tread_check', current_date - 20, v_kind, case when v_kind = 'truck' then a.id end,
+              case when v_kind = 'trailer' then a.id end, p, null, (select tread_32nds from public.tires where id = v_tire), null);
+    end loop;
+  end loop;
+
+  -- spares
+  for i in 1..3 loop
+    insert into public.tires (organization_id, brand, model, size, dot_code, purchased_on, cost_cents, status, tread_32nds)
+    values (v_org, 'Goodyear', 'Fuel Max RTD', '295/75R22.5', 'DOTSP' || i || 'X25', current_date - 40, 52400, 'spare', 26)
+    returning id into v_tire;
+    insert into public.tire_events (organization_id, tire_id, event_type, event_on, tread_32nds, cost_cents)
+    values (v_org, v_tire, 'purchased', current_date - 40, 26, 52400);
+  end loop;
+end $$;

@@ -7,6 +7,11 @@ import { type ActionState, errorState, formValues, validationError } from "@/lib
 import { authorizeAction } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
+  addTireSchema,
+  mountTireSchema,
+  removeTireSchema,
+  rotateTireSchema,
+  tireEventSchema,
   closeWorkOrderSchema,
   pmTemplateArchiveSchema,
   pmTemplateSchema,
@@ -285,4 +290,117 @@ export async function archivePmTemplate(_prev: ActionState, formData: FormData):
   }
   refresh();
   return { status: "success", message: parsed.data.archive === "1" ? "Service turned off." : "Service turned back on." };
+}
+
+// ---------------------------------------------------------------------------
+// Tires (0006c)
+// ---------------------------------------------------------------------------
+
+function tireError(action: string, error: PostgrestError, formData: FormData): ActionState {
+  switch (error.hint) {
+    case "position_taken": return fieldError("position", "Another tire is on that position.", formData);
+    case "bad_position": return fieldError("position", "That position isn't on this truck or trailer.", formData);
+    case "tire_not_available": return errorState("Only a spare tire can be mounted. A tire at the retreader is recorded back first.", formData);
+    case "tire_not_mounted": return errorState("This tire isn't on a truck or trailer.", formData);
+    case "tire_mounted": return errorState("Take the tire off first.", formData);
+    case "tire_scrapped": return errorState("This tire is scrapped.", formData);
+    case "not_at_retread": return errorState("Only a tire sent to retread comes back retreaded.", formData);
+    case "tread_required": return fieldError("tread32nds", "Enter the tread depth.", formData);
+    case "date_in_future": return fieldError("on", "The date can't be in the future.", formData);
+    case "tires_on_positions": return errorState("Take the tires off the positions that change first.", formData);
+  }
+  return dbError(action, error, formData);
+}
+
+export async function addTire(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = addTireSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const d = parsed.data;
+  const supabase = await createClient();
+  const count = d.count ?? 1;
+  for (let i = 0; i < count; i++) {
+    const { error } = await supabase.rpc("add_tire", {
+      p_org: ctx.active.organizationId, p_brand: d.brand, p_model: d.model, p_size: d.size, p_dot_code: d.dotCode,
+      p_purchased_on: d.purchasedOn, p_cost_cents: d.costCents ?? 0, p_vendor: d.vendorId,
+      p_tread_32nds: d.tread32nds, p_notes: d.notes,
+    });
+    if (error) return tireError("addTire", error, formData);
+  }
+  refresh();
+  return { status: "success", message: count === 1 ? "Tire added as a spare." : `${count} tires added as spares.` };
+}
+
+export async function mountTire(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = mountTireSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const d = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("mount_tire", {
+    p_tire: d.tireId, p_kind: d.asset.kind, p_asset: d.asset.id, p_position: d.position, p_on: d.on, p_miles: d.miles ?? undefined,
+  });
+  if (error) return tireError("mountTire", error, formData);
+  refresh();
+  return { status: "success", message: "Tire mounted." };
+}
+
+export async function removeTire(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = removeTireSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const d = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_tire", {
+    p_tire: d.tireId, p_to: d.to, p_on: d.on, p_miles: d.miles ?? undefined, p_tread: d.tread32nds ?? undefined, p_note: d.note ?? "",
+  });
+  if (error) return tireError("removeTire", error, formData);
+  refresh();
+  return { status: "success", message: d.to === "spare" ? "Tire removed; it's a spare now." : d.to === "retread" ? "Tire sent to retread." : "Tire scrapped." };
+}
+
+export async function rotateTire(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = rotateTireSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const d = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("rotate_tire", { p_tire: d.tireId, p_position: d.position, p_on: d.on, p_miles: d.miles ?? undefined });
+  if (error) return tireError("rotateTire", error, formData);
+  refresh();
+  return { status: "success", message: "Tire moved." };
+}
+
+export async function recordTireEvent(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = tireEventSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const d = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("record_tire_event", {
+    p_tire: d.tireId, p_type: d.type, p_on: d.on, p_tread: d.tread32nds ?? undefined, p_cost_cents: d.costCents ?? undefined, p_note: d.note ?? "",
+  });
+  if (error) return tireError("recordTireEvent", error, formData);
+  refresh();
+  return { status: "success", message: "Saved." };
+}
+
+export async function setWideSingle(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction(["maintenance.edit"]);
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const kind = formData.get("kind") === "trailer" ? "trailer" : "truck";
+  const id = String(formData.get("id") ?? "");
+  const wide = formData.get("wideSingle") === "on";
+  const supabase = await createClient();
+  const { data, error } = await supabase.from(kind === "truck" ? "trucks" : "trailers").update({ wide_single: wide })
+    .eq("organization_id", ctx.active.organizationId).eq("id", id).select("id");
+  if (error) return tireError("setWideSingle", error, formData);
+  if (!data?.length) return errorState(NO_PERMISSION, formData);
+  refresh();
+  return { status: "success", message: wide ? "Set to wide single tires." : "Set to dual tires." };
 }

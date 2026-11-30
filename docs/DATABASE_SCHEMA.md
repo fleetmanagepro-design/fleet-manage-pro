@@ -230,8 +230,11 @@ attached to a work order (`documents.work_order_id`, types invoice / estimate / 
 — built in `0006b`. Next due is computed in the app (`modules/maintenance/pm.ts`), not stored. Created by
 `ensure_pm_schedules()` for every matching asset; updated when a linked work order (`work_orders.pm_schedule_id`)
 closes. `asset_meter_estimate()` / `org_meter_estimates()` return the estimated miles.
-**tires**: id, organization_id, brand, model, size, dot_code, purchased_on, cost_cents, status (`in_service`/`spare`/`retread`/`scrapped`), current_asset_type, current_truck_id, current_trailer_id, current_position text
-**tire_events**: id, organization_id, tire_id, event_type (`mounted`/`removed`/`rotated`/`tread_check`/`repaired`/`scrapped`), asset_type, truck_id, trailer_id, position, tread_depth_32nds int, odometer, event_on, work_order_id
+**tires**: id, organization_id, brand, model, size, dot_code, purchased_on, cost_cents, vendor_id, status (`in_service`/`spare`/`retread`/`scrapped`), asset_type, truck_id, trailer_id, position, tread_32nds, notes
+(built in `0006c`; one tire per position; status and position change only through `add_tire`, `mount_tire`,
+`remove_tire`, `rotate_tire`, `record_tire_event`; positions from `tire_positions(kind, wide_single)`;
+`trucks.wide_single` / `trailers.wide_single`)
+**tire_events**: id, organization_id, tire_id, event_type (`purchased`/`mounted`/`removed`/`rotated`/`tread_check`/`repaired`/`retreaded`/`scrapped`), event_on, asset_type, truck_id, trailer_id, position, from_position, miles, tread_32nds, cost_cents, work_order_id, note — insert-only
 
 ### Invoicing
 **invoices**: id, organization_id, invoice_number (unique per org), customer_id, load_id, invoice_date, due_date, subtotal_cents, total_cents, status (`draft`/`sent`/`partially_paid`/`paid`/`voided`), is_factored bool, factoring_company, sent_at, voided_at, void_reason

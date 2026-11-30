@@ -687,16 +687,92 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"trailers": {
+                },"tire_events": {
                   Row: {
-                    "annual_inspection_on": string | null,"annual_inspection_valid_months": number,"archived_at": string | null,"archived_by": string | null,"created_at": string,"created_by": string | null,"hubodometer": number | null,"id": string,"length_ft": number | null,"make": string | null,"notes": string | null,"organization_id": string,"ownership": Database["public"]['Enums']["ownership_type"],"plate": string | null,"plate_state": string | null,"purchase_date": string | null,"purchase_price_cents": number | null,"reefer_hours": number | null,"registration_expires_on": string | null,"status": Database["public"]['Enums']["asset_status"],"trailer_type": Database["public"]['Enums']["trailer_type"],"unit_number": string,"updated_at": string,"vin": string | null,"year": number | null
+                    "asset_type": Database["public"]['Enums']["asset_type"] | null,"cost_cents": number | null,"created_at": string,"created_by": string | null,"event_on": string,"event_type": Database["public"]['Enums']["tire_event_type"],"from_position": string | null,"id": string,"miles": number | null,"note": string | null,"organization_id": string,"position": string | null,"tire_id": string,"trailer_id": string | null,"tread_32nds": number | null,"truck_id": string | null,"work_order_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "annual_inspection_on"?: string | null,"annual_inspection_valid_months"?: number,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"hubodometer"?: number | null,"id"?: string,"length_ft"?: number | null,"make"?: string | null,"notes"?: string | null,"organization_id": string,"ownership"?: Database["public"]['Enums']["ownership_type"],"plate"?: string | null,"plate_state"?: string | null,"purchase_date"?: string | null,"purchase_price_cents"?: number | null,"reefer_hours"?: number | null,"registration_expires_on"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"trailer_type": Database["public"]['Enums']["trailer_type"],"unit_number": string,"updated_at"?: string,"vin"?: string | null,"year"?: number | null
+                    "asset_type"?: Database["public"]['Enums']["asset_type"] | null,"cost_cents"?: number | null,"created_at"?: string,"created_by"?: string | null,"event_on": string,"event_type": Database["public"]['Enums']["tire_event_type"],"from_position"?: string | null,"id"?: string,"miles"?: number | null,"note"?: string | null,"organization_id": string,"position"?: string | null,"tire_id": string,"trailer_id"?: string | null,"tread_32nds"?: number | null,"truck_id"?: string | null,"work_order_id"?: string | null
                   }
                   Update: {
-                    "annual_inspection_on"?: string | null,"annual_inspection_valid_months"?: number,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"hubodometer"?: number | null,"id"?: string,"length_ft"?: number | null,"make"?: string | null,"notes"?: string | null,"organization_id"?: string,"ownership"?: Database["public"]['Enums']["ownership_type"],"plate"?: string | null,"plate_state"?: string | null,"purchase_date"?: string | null,"purchase_price_cents"?: number | null,"reefer_hours"?: number | null,"registration_expires_on"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"trailer_type"?: Database["public"]['Enums']["trailer_type"],"unit_number"?: string,"updated_at"?: string,"vin"?: string | null,"year"?: number | null
+                    "asset_type"?: Database["public"]['Enums']["asset_type"] | null,"cost_cents"?: number | null,"created_at"?: string,"created_by"?: string | null,"event_on"?: string,"event_type"?: Database["public"]['Enums']["tire_event_type"],"from_position"?: string | null,"id"?: string,"miles"?: number | null,"note"?: string | null,"organization_id"?: string,"position"?: string | null,"tire_id"?: string,"trailer_id"?: string | null,"tread_32nds"?: number | null,"truck_id"?: string | null,"work_order_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tire_events_organization_id_tire_id_fkey"
+      columns: ["organization_id","tire_id"]
+isOneToOne: false
+      referencedRelation: "tires"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "tire_events_organization_id_trailer_id_fkey"
+      columns: ["organization_id","trailer_id"]
+isOneToOne: false
+      referencedRelation: "trailers"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "tire_events_organization_id_truck_id_fkey"
+      columns: ["organization_id","truck_id"]
+isOneToOne: false
+      referencedRelation: "trucks"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "tire_events_organization_id_work_order_id_fkey"
+      columns: ["organization_id","work_order_id"]
+isOneToOne: false
+      referencedRelation: "work_orders"
+      referencedColumns: ["organization_id","id"]
+    }
+                  ]
+                },"tires": {
+                  Row: {
+                    "asset_type": Database["public"]['Enums']["asset_type"] | null,"brand": string,"cost_cents": number,"created_at": string,"created_by": string | null,"dot_code": string | null,"id": string,"model": string | null,"notes": string | null,"organization_id": string,"position": string | null,"purchased_on": string | null,"size": string,"status": Database["public"]['Enums']["tire_status"],"trailer_id": string | null,"tread_32nds": number | null,"truck_id": string | null,"updated_at": string,"vendor_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_type"?: Database["public"]['Enums']["asset_type"] | null,"brand": string,"cost_cents"?: number,"created_at"?: string,"created_by"?: string | null,"dot_code"?: string | null,"id"?: string,"model"?: string | null,"notes"?: string | null,"organization_id": string,"position"?: string | null,"purchased_on"?: string | null,"size": string,"status"?: Database["public"]['Enums']["tire_status"],"trailer_id"?: string | null,"tread_32nds"?: number | null,"truck_id"?: string | null,"updated_at"?: string,"vendor_id"?: string | null
+                  }
+                  Update: {
+                    "asset_type"?: Database["public"]['Enums']["asset_type"] | null,"brand"?: string,"cost_cents"?: number,"created_at"?: string,"created_by"?: string | null,"dot_code"?: string | null,"id"?: string,"model"?: string | null,"notes"?: string | null,"organization_id"?: string,"position"?: string | null,"purchased_on"?: string | null,"size"?: string,"status"?: Database["public"]['Enums']["tire_status"],"trailer_id"?: string | null,"tread_32nds"?: number | null,"truck_id"?: string | null,"updated_at"?: string,"vendor_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tires_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tires_organization_id_trailer_id_fkey"
+      columns: ["organization_id","trailer_id"]
+isOneToOne: false
+      referencedRelation: "trailers"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "tires_organization_id_truck_id_fkey"
+      columns: ["organization_id","truck_id"]
+isOneToOne: false
+      referencedRelation: "trucks"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "tires_organization_id_vendor_id_fkey"
+      columns: ["organization_id","vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["organization_id","id"]
+    }
+                  ]
+                },"trailers": {
+                  Row: {
+                    "annual_inspection_on": string | null,"annual_inspection_valid_months": number,"archived_at": string | null,"archived_by": string | null,"created_at": string,"created_by": string | null,"hubodometer": number | null,"id": string,"length_ft": number | null,"make": string | null,"notes": string | null,"organization_id": string,"ownership": Database["public"]['Enums']["ownership_type"],"plate": string | null,"plate_state": string | null,"purchase_date": string | null,"purchase_price_cents": number | null,"reefer_hours": number | null,"registration_expires_on": string | null,"status": Database["public"]['Enums']["asset_status"],"trailer_type": Database["public"]['Enums']["trailer_type"],"unit_number": string,"updated_at": string,"vin": string | null,"wide_single": boolean,"year": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "annual_inspection_on"?: string | null,"annual_inspection_valid_months"?: number,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"hubodometer"?: number | null,"id"?: string,"length_ft"?: number | null,"make"?: string | null,"notes"?: string | null,"organization_id": string,"ownership"?: Database["public"]['Enums']["ownership_type"],"plate"?: string | null,"plate_state"?: string | null,"purchase_date"?: string | null,"purchase_price_cents"?: number | null,"reefer_hours"?: number | null,"registration_expires_on"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"trailer_type": Database["public"]['Enums']["trailer_type"],"unit_number": string,"updated_at"?: string,"vin"?: string | null,"wide_single"?: boolean,"year"?: number | null
+                  }
+                  Update: {
+                    "annual_inspection_on"?: string | null,"annual_inspection_valid_months"?: number,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"hubodometer"?: number | null,"id"?: string,"length_ft"?: number | null,"make"?: string | null,"notes"?: string | null,"organization_id"?: string,"ownership"?: Database["public"]['Enums']["ownership_type"],"plate"?: string | null,"plate_state"?: string | null,"purchase_date"?: string | null,"purchase_price_cents"?: number | null,"reefer_hours"?: number | null,"registration_expires_on"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"trailer_type"?: Database["public"]['Enums']["trailer_type"],"unit_number"?: string,"updated_at"?: string,"vin"?: string | null,"wide_single"?: boolean,"year"?: number | null
                   }
                   Relationships: [
                     {
@@ -709,14 +785,14 @@ isOneToOne: false
                   ]
                 },"trucks": {
                   Row: {
-                    "annual_inspection_on": string | null,"annual_inspection_valid_months": number,"archived_at": string | null,"archived_by": string | null,"created_at": string,"created_by": string | null,"current_odometer": number | null,"id": string,"insurance_expires_on": string | null,"make": string | null,"model": string | null,"notes": string | null,"organization_id": string,"ownership": Database["public"]['Enums']["ownership_type"],"plate": string | null,"plate_state": string | null,"purchase_date": string | null,"purchase_price_cents": number | null,"registration_expires_on": string | null,"status": Database["public"]['Enums']["asset_status"],"unit_number": string,"updated_at": string,"vin": string,"year": number | null
+                    "annual_inspection_on": string | null,"annual_inspection_valid_months": number,"archived_at": string | null,"archived_by": string | null,"created_at": string,"created_by": string | null,"current_odometer": number | null,"id": string,"insurance_expires_on": string | null,"make": string | null,"model": string | null,"notes": string | null,"organization_id": string,"ownership": Database["public"]['Enums']["ownership_type"],"plate": string | null,"plate_state": string | null,"purchase_date": string | null,"purchase_price_cents": number | null,"registration_expires_on": string | null,"status": Database["public"]['Enums']["asset_status"],"unit_number": string,"updated_at": string,"vin": string,"wide_single": boolean,"year": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "annual_inspection_on"?: string | null,"annual_inspection_valid_months"?: number,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"current_odometer"?: number | null,"id"?: string,"insurance_expires_on"?: string | null,"make"?: string | null,"model"?: string | null,"notes"?: string | null,"organization_id": string,"ownership"?: Database["public"]['Enums']["ownership_type"],"plate"?: string | null,"plate_state"?: string | null,"purchase_date"?: string | null,"purchase_price_cents"?: number | null,"registration_expires_on"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"unit_number": string,"updated_at"?: string,"vin": string,"year"?: number | null
+                    "annual_inspection_on"?: string | null,"annual_inspection_valid_months"?: number,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"current_odometer"?: number | null,"id"?: string,"insurance_expires_on"?: string | null,"make"?: string | null,"model"?: string | null,"notes"?: string | null,"organization_id": string,"ownership"?: Database["public"]['Enums']["ownership_type"],"plate"?: string | null,"plate_state"?: string | null,"purchase_date"?: string | null,"purchase_price_cents"?: number | null,"registration_expires_on"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"unit_number": string,"updated_at"?: string,"vin": string,"wide_single"?: boolean,"year"?: number | null
                   }
                   Update: {
-                    "annual_inspection_on"?: string | null,"annual_inspection_valid_months"?: number,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"current_odometer"?: number | null,"id"?: string,"insurance_expires_on"?: string | null,"make"?: string | null,"model"?: string | null,"notes"?: string | null,"organization_id"?: string,"ownership"?: Database["public"]['Enums']["ownership_type"],"plate"?: string | null,"plate_state"?: string | null,"purchase_date"?: string | null,"purchase_price_cents"?: number | null,"registration_expires_on"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"unit_number"?: string,"updated_at"?: string,"vin"?: string,"year"?: number | null
+                    "annual_inspection_on"?: string | null,"annual_inspection_valid_months"?: number,"archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"current_odometer"?: number | null,"id"?: string,"insurance_expires_on"?: string | null,"make"?: string | null,"model"?: string | null,"notes"?: string | null,"organization_id"?: string,"ownership"?: Database["public"]['Enums']["ownership_type"],"plate"?: string | null,"plate_state"?: string | null,"purchase_date"?: string | null,"purchase_price_cents"?: number | null,"registration_expires_on"?: string | null,"status"?: Database["public"]['Enums']["asset_status"],"unit_number"?: string,"updated_at"?: string,"vin"?: string,"wide_single"?: boolean,"year"?: number | null
                   }
                   Relationships: [
                     {
@@ -834,6 +910,9 @@ isOneToOne: false
             "accept_invitation":
 { Args: { "p_token": string }; Returns: string
                            },
+"add_tire":
+{ Args: { "p_brand": string,"p_cost_cents"?: number,"p_dot_code"?: string,"p_model"?: string,"p_notes"?: string,"p_org": string,"p_purchased_on"?: string,"p_size": string,"p_tread_32nds"?: number,"p_vendor"?: string }; Returns: string
+                           },
 "archive_document":
 { Args: { "p_document": string }; Returns: undefined
                            },
@@ -921,6 +1000,9 @@ isOneToOne: false
 "member_permissions":
 { Args: { "p_org": string,"p_user": string }; Returns: (string)[]
                            },
+"mount_tire":
+{ Args: { "p_asset": string,"p_kind": Database["public"]['Enums']["asset_type"],"p_miles"?: number,"p_on": string,"p_position": string,"p_tire": string }; Returns: undefined
+                           },
 "my_permissions":
 { Args: { "org": string }; Returns: (string)[]
                            },
@@ -941,11 +1023,20 @@ isOneToOne: false
 "record_load_override":
 { Args: { "p_load": string,"p_reason": string }; Returns: undefined
                            },
+"record_tire_event":
+{ Args: { "p_cost_cents"?: number,"p_note"?: string,"p_on": string,"p_tire": string,"p_tread"?: number,"p_type": Database["public"]['Enums']["tire_event_type"] }; Returns: undefined
+                           },
+"remove_tire":
+{ Args: { "p_miles"?: number,"p_note"?: string,"p_on": string,"p_tire": string,"p_to": Database["public"]['Enums']["tire_status"],"p_tread"?: number }; Returns: undefined
+                           },
 "reset_role":
 { Args: { "p_role": string }; Returns: undefined
                            },
 "roles_permissions":
 { Args: { "p_org": string,"p_role_ids": (string)[] }; Returns: (string)[]
+                           },
+"rotate_tire":
+{ Args: { "p_miles"?: number,"p_on": string,"p_position": string,"p_tire": string }; Returns: undefined
                            },
 "save_load":
 { Args: { "p_driver_ids": (string)[],"p_load": Json,"p_stops": Json }; Returns: string
@@ -958,6 +1049,40 @@ isOneToOne: false
                            },
 "system_role_permissions":
 { Args: { "p_role": Database["public"]['Enums']["org_role"] }; Returns: (string)[]
+                           },
+"tire_check_date":
+{ Args: { "p_on": string,"p_org": string }; Returns: undefined
+                           },
+"tire_for_change":
+{ Args: { "p_tire": string }; Returns: {
+              "asset_type": Database["public"]['Enums']["asset_type"] | null,
+"brand": string,
+"cost_cents": number,
+"created_at": string,
+"created_by": string | null,
+"dot_code": string | null,
+"id": string,
+"model": string | null,
+"notes": string | null,
+"organization_id": string,
+"position": string | null,
+"purchased_on": string | null,
+"size": string,
+"status": Database["public"]['Enums']["tire_status"],
+"trailer_id": string | null,
+"tread_32nds": number | null,
+"truck_id": string | null,
+"updated_at": string,
+"vendor_id": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "tires"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"tire_positions":
+{ Args: { "p_kind": Database["public"]['Enums']["asset_type"],"p_wide_single": boolean }; Returns: (string)[]
                            },
 "try_uuid":
 { Args: { "p": string }; Returns: string
@@ -973,7 +1098,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "accessorial_type": "detention"|"layover"|"lumper"|"tonu"|"stop_off"|"other"|"on_time_bonus"|"late_penalty","asset_status": "active"|"in_shop"|"out_of_service"|"sold","asset_type": "truck"|"trailer","audit_action": "insert"|"update"|"void"|"delete","cdl_class": "A"|"B"|"C","customer_status": "active"|"inactive"|"do_not_use","customer_type": "broker"|"shipper"|"both","deduction_kind": "percent_of_gross"|"fixed_weekly"|"per_mile","driver_status": "active"|"inactive"|"terminated","driver_type": "company"|"owner_operator"|"team","load_event_kind": "status_change"|"assignment_override","load_status": "planned"|"dispatched"|"at_pickup"|"in_transit"|"delivered"|"invoiced"|"paid"|"cancelled","meter_source": "manual"|"fuel"|"work_order"|"load","meter_type": "odometer"|"hubodometer"|"reefer_hours","miles_basis": "loaded"|"all","org_role": "owner"|"admin"|"fleet_director"|"fleet_manager"|"dispatcher"|"maintenance"|"accounting"|"viewer","ownership_type": "owned"|"financed"|"leased","pay_type": "per_mile"|"percent"|"flat","percent_basis": "linehaul"|"linehaul_fsc"|"total","pm_applies_to": "truck"|"trailer"|"reefer","statement_line_type": "load"|"extra"|"deduction"|"carryover","stop_type": "pickup"|"delivery","trailer_type": "dry_van"|"reefer"|"flatbed"|"step_deck"|"other","work_order_line_type": "part"|"labor"|"fee","work_order_status": "open"|"closed"|"voided","work_order_type": "repair"|"preventive"|"inspection"|"breakdown"|"tire"
+            "accessorial_type": "detention"|"layover"|"lumper"|"tonu"|"stop_off"|"other"|"on_time_bonus"|"late_penalty","asset_status": "active"|"in_shop"|"out_of_service"|"sold","asset_type": "truck"|"trailer","audit_action": "insert"|"update"|"void"|"delete","cdl_class": "A"|"B"|"C","customer_status": "active"|"inactive"|"do_not_use","customer_type": "broker"|"shipper"|"both","deduction_kind": "percent_of_gross"|"fixed_weekly"|"per_mile","driver_status": "active"|"inactive"|"terminated","driver_type": "company"|"owner_operator"|"team","load_event_kind": "status_change"|"assignment_override","load_status": "planned"|"dispatched"|"at_pickup"|"in_transit"|"delivered"|"invoiced"|"paid"|"cancelled","meter_source": "manual"|"fuel"|"work_order"|"load","meter_type": "odometer"|"hubodometer"|"reefer_hours","miles_basis": "loaded"|"all","org_role": "owner"|"admin"|"fleet_director"|"fleet_manager"|"dispatcher"|"maintenance"|"accounting"|"viewer","ownership_type": "owned"|"financed"|"leased","pay_type": "per_mile"|"percent"|"flat","percent_basis": "linehaul"|"linehaul_fsc"|"total","pm_applies_to": "truck"|"trailer"|"reefer","statement_line_type": "load"|"extra"|"deduction"|"carryover","stop_type": "pickup"|"delivery","tire_event_type": "purchased"|"mounted"|"removed"|"rotated"|"tread_check"|"repaired"|"retreaded"|"scrapped","tire_status": "in_service"|"spare"|"retread"|"scrapped","trailer_type": "dry_van"|"reefer"|"flatbed"|"step_deck"|"other","work_order_line_type": "part"|"labor"|"fee","work_order_status": "open"|"closed"|"voided","work_order_type": "repair"|"preventive"|"inspection"|"breakdown"|"tire"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1089,7 +1214,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "accessorial_type": ["detention", "layover", "lumper", "tonu", "stop_off", "other", "on_time_bonus", "late_penalty"],"asset_status": ["active", "in_shop", "out_of_service", "sold"],"asset_type": ["truck", "trailer"],"audit_action": ["insert", "update", "void", "delete"],"cdl_class": ["A", "B", "C"],"customer_status": ["active", "inactive", "do_not_use"],"customer_type": ["broker", "shipper", "both"],"deduction_kind": ["percent_of_gross", "fixed_weekly", "per_mile"],"driver_status": ["active", "inactive", "terminated"],"driver_type": ["company", "owner_operator", "team"],"load_event_kind": ["status_change", "assignment_override"],"load_status": ["planned", "dispatched", "at_pickup", "in_transit", "delivered", "invoiced", "paid", "cancelled"],"meter_source": ["manual", "fuel", "work_order", "load"],"meter_type": ["odometer", "hubodometer", "reefer_hours"],"miles_basis": ["loaded", "all"],"org_role": ["owner", "admin", "fleet_director", "fleet_manager", "dispatcher", "maintenance", "accounting", "viewer"],"ownership_type": ["owned", "financed", "leased"],"pay_type": ["per_mile", "percent", "flat"],"percent_basis": ["linehaul", "linehaul_fsc", "total"],"pm_applies_to": ["truck", "trailer", "reefer"],"statement_line_type": ["load", "extra", "deduction", "carryover"],"stop_type": ["pickup", "delivery"],"trailer_type": ["dry_van", "reefer", "flatbed", "step_deck", "other"],"work_order_line_type": ["part", "labor", "fee"],"work_order_status": ["open", "closed", "voided"],"work_order_type": ["repair", "preventive", "inspection", "breakdown", "tire"]
+            "accessorial_type": ["detention", "layover", "lumper", "tonu", "stop_off", "other", "on_time_bonus", "late_penalty"],"asset_status": ["active", "in_shop", "out_of_service", "sold"],"asset_type": ["truck", "trailer"],"audit_action": ["insert", "update", "void", "delete"],"cdl_class": ["A", "B", "C"],"customer_status": ["active", "inactive", "do_not_use"],"customer_type": ["broker", "shipper", "both"],"deduction_kind": ["percent_of_gross", "fixed_weekly", "per_mile"],"driver_status": ["active", "inactive", "terminated"],"driver_type": ["company", "owner_operator", "team"],"load_event_kind": ["status_change", "assignment_override"],"load_status": ["planned", "dispatched", "at_pickup", "in_transit", "delivered", "invoiced", "paid", "cancelled"],"meter_source": ["manual", "fuel", "work_order", "load"],"meter_type": ["odometer", "hubodometer", "reefer_hours"],"miles_basis": ["loaded", "all"],"org_role": ["owner", "admin", "fleet_director", "fleet_manager", "dispatcher", "maintenance", "accounting", "viewer"],"ownership_type": ["owned", "financed", "leased"],"pay_type": ["per_mile", "percent", "flat"],"percent_basis": ["linehaul", "linehaul_fsc", "total"],"pm_applies_to": ["truck", "trailer", "reefer"],"statement_line_type": ["load", "extra", "deduction", "carryover"],"stop_type": ["pickup", "delivery"],"tire_event_type": ["purchased", "mounted", "removed", "rotated", "tread_check", "repaired", "retreaded", "scrapped"],"tire_status": ["in_service", "spare", "retread", "scrapped"],"trailer_type": ["dry_van", "reefer", "flatbed", "step_deck", "other"],"work_order_line_type": ["part", "labor", "fee"],"work_order_status": ["open", "closed", "voided"],"work_order_type": ["repair", "preventive", "inspection", "breakdown", "tire"]
           }
         }
 } as const

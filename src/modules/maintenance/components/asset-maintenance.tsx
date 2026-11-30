@@ -8,6 +8,7 @@ import type { AssetKind } from "../labels";
 import { canEditMaintenance, canViewMaintenance } from "../permissions";
 import { listPmRows } from "../pm-queries";
 import { listWorkOrders } from "../queries";
+import { AssetTires } from "./asset-tires";
 import { PmTable } from "./pm-table";
 import { WorkOrderTable } from "./work-order-table";
 
@@ -41,6 +42,7 @@ export async function AssetMaintenance({ organizationId, permissions, kind, id, 
           </Card>
         ))}
       </div>
+      <AssetTires organizationId={organizationId} kind={kind} id={id} canEdit={canEditMaintenance(permissions) && !readOnly} today={today} />
       <Card>
         <CardHeader>
           <CardTitle>Preventive maintenance</CardTitle>
