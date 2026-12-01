@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { FileUp } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { createClient } from "@/lib/supabase/client";
 import { registerDocument } from "../actions";
@@ -19,6 +19,9 @@ export function DocumentUpload({ organizationId, entity, entityId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const id = (f: string) => `doc-${entity}-${f}`;
 
   return (
@@ -57,16 +60,40 @@ export function DocumentUpload({ organizationId, entity, entityId }: Props) {
             return;
           }
           formRef.current?.reset();
+          setFileName(null);
           setDone(`${file.name} added.`);
           router.refresh();
         });
       }}>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {done && <p role="status" className="text-sm text-muted-foreground">{done}</p>}
-      <div className="grid gap-3 sm:grid-cols-[1fr_12rem_10rem]">
-        <FormField id={id("file")} label="File (PDF, JPG or PNG, up to 20 MB)">
-          <Input id={id("file")} name="file" type="file" accept="application/pdf,image/jpeg,image/png" />
-        </FormField>
+      {/* The whole box picks a file; a file can also be dropped on it. */}
+      <label htmlFor={id("file")}
+        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          if (fileRef.current && e.dataTransfer.files.length) {
+            fileRef.current.files = e.dataTransfer.files;
+            setFileName(e.dataTransfer.files[0]?.name ?? null);
+          }
+        }}
+        className={`flex cursor-pointer items-center gap-3 rounded-lg border border-dashed px-4 py-3 transition-colors hover:border-primary/60 hover:bg-muted/40 ${dragging ? "border-primary bg-muted/60" : ""}`}>
+        <FileUp aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        <span className="grid min-w-0 text-sm">
+          {fileName ? (
+            <span className="truncate font-medium">{fileName}</span>
+          ) : (
+            <span className="font-medium">Choose a file <span className="font-normal text-muted-foreground">or drop it here</span></span>
+          )}
+          <span className="text-xs text-muted-foreground">PDF, JPG or PNG, up to 20 MB</span>
+        </span>
+        <input ref={fileRef} id={id("file")} name="file" type="file" className="sr-only"
+          aria-label="File (PDF, JPG or PNG, up to 20 MB)" accept="application/pdf,image/jpeg,image/png"
+          onChange={(e) => setFileName(e.currentTarget.files?.[0]?.name ?? null)} />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
         <FormField id={id("type")} label="Document type">
           <NativeSelect id={id("type")} name="docType" defaultValue="" className="w-full">
             <NativeSelectOption value="">Choose…</NativeSelectOption>
@@ -76,8 +103,8 @@ export function DocumentUpload({ organizationId, entity, entityId }: Props) {
         <FormField id={id("expires")} name="expiresOn" label="Expires (optional)" type="date" />
       </div>
       <FormField id={id("notes")} name="notes" label="Notes (optional)" />
-      <div>
-        <Button type="submit" variant="outline" disabled={pending} aria-busy={pending}>{pending ? "Uploading…" : "Upload document"}</Button>
+      <div className="flex justify-end">
+        <Button type="submit" disabled={pending} aria-busy={pending}>{pending ? "Uploading…" : "Upload document"}</Button>
       </div>
     </form>
   );
