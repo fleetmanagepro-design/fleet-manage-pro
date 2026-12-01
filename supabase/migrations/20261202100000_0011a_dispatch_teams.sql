@@ -51,8 +51,9 @@ as $$
 $$;
 
 -- Existing roles keep seeing everything (custom roles too); only the built-in Dispatcher is limited.
+-- Owner allows everything already and can't be edited.
 update public.org_roles set permissions = permissions || array['dispatch.see_all']
-where (system_key is null or system_key <> 'dispatcher') and not ('dispatch.see_all' = any (permissions));
+where (system_key is null or system_key not in ('owner', 'dispatcher')) and not ('dispatch.see_all' = any (permissions));
 update public.org_roles set permissions = permissions || array['dispatch.teams']
 where system_key = 'admin' and not ('dispatch.teams' = any (permissions));
 
