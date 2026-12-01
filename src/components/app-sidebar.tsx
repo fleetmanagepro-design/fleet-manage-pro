@@ -38,6 +38,7 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
     items: [
       { href: "/settings/members", label: "Members", icon: "members", needs: "members.manage" },
       { href: "/settings/roles", label: "Roles", icon: "roles", needs: "members.manage" },
+      { href: "/settings/dispatch-teams", label: "Dispatch teams", icon: "teams", needs: "dispatch.teams" },
     ],
   },
 ];

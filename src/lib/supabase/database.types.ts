@@ -71,6 +71,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"dispatch_team_members": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"organization_id": string,"team_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"organization_id": string,"team_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"organization_id"?: string,"team_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dispatch_team_members_organization_id_team_id_fkey"
+      columns: ["organization_id","team_id"]
+isOneToOne: false
+      referencedRelation: "dispatch_teams"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "dispatch_team_members_organization_id_user_id_fkey"
+      columns: ["organization_id","user_id"]
+isOneToOne: true
+      referencedRelation: "organization_members"
+      referencedColumns: ["organization_id","user_id"]
+    }
+                  ]
+                },"dispatch_teams": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"leader_id": string | null,"name": string,"organization_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"leader_id"?: string | null,"name": string,"organization_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"leader_id"?: string | null,"name"?: string,"organization_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dispatch_teams_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dispatch_teams_organization_id_leader_id_fkey"
+      columns: ["organization_id","leader_id"]
+isOneToOne: false
+      referencedRelation: "organization_members"
+      referencedColumns: ["organization_id","user_id"]
+    }
+                  ]
                 },"documents": {
                   Row: {
                     "archived_at": string | null,"archived_by": string | null,"doc_type": string,"driver_id": string | null,"entity_type": string,"expires_on": string | null,"file_name": string,"id": string,"mime_type": string,"notes": string | null,"organization_id": string,"size_bytes": number,"storage_path": string,"trailer_id": string | null,"truck_id": string | null,"uploaded_at": string,"uploaded_by": string | null,"work_order_id": string | null
@@ -233,14 +285,14 @@ isOneToOne: false
                   ]
                 },"drivers": {
                   Row: {
-                    "archived_at": string | null,"archived_by": string | null,"cdl_class": Database["public"]['Enums']["cdl_class"] | null,"cdl_expires_on": string | null,"cdl_number": string | null,"cdl_state": string | null,"created_at": string,"created_by": string | null,"default_trailer_id": string | null,"default_truck_id": string | null,"driver_type": Database["public"]['Enums']["driver_type"],"email": string | null,"emergency_contact_name": string | null,"emergency_contact_phone": string | null,"first_name": string,"hire_date": string | null,"id": string,"last_name": string,"medical_card_expires_on": string | null,"notes": string | null,"organization_id": string,"phone": string | null,"status": Database["public"]['Enums']["driver_status"],"updated_at": string
+                    "archived_at": string | null,"archived_by": string | null,"cdl_class": Database["public"]['Enums']["cdl_class"] | null,"cdl_expires_on": string | null,"cdl_number": string | null,"cdl_state": string | null,"created_at": string,"created_by": string | null,"default_trailer_id": string | null,"default_truck_id": string | null,"dispatcher_id": string | null,"driver_type": Database["public"]['Enums']["driver_type"],"email": string | null,"emergency_contact_name": string | null,"emergency_contact_phone": string | null,"first_name": string,"hire_date": string | null,"id": string,"last_name": string,"medical_card_expires_on": string | null,"notes": string | null,"organization_id": string,"phone": string | null,"status": Database["public"]['Enums']["driver_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"archived_by"?: string | null,"cdl_class"?: Database["public"]['Enums']["cdl_class"] | null,"cdl_expires_on"?: string | null,"cdl_number"?: string | null,"cdl_state"?: string | null,"created_at"?: string,"created_by"?: string | null,"default_trailer_id"?: string | null,"default_truck_id"?: string | null,"driver_type"?: Database["public"]['Enums']["driver_type"],"email"?: string | null,"emergency_contact_name"?: string | null,"emergency_contact_phone"?: string | null,"first_name": string,"hire_date"?: string | null,"id"?: string,"last_name": string,"medical_card_expires_on"?: string | null,"notes"?: string | null,"organization_id": string,"phone"?: string | null,"status"?: Database["public"]['Enums']["driver_status"],"updated_at"?: string
+                    "archived_at"?: string | null,"archived_by"?: string | null,"cdl_class"?: Database["public"]['Enums']["cdl_class"] | null,"cdl_expires_on"?: string | null,"cdl_number"?: string | null,"cdl_state"?: string | null,"created_at"?: string,"created_by"?: string | null,"default_trailer_id"?: string | null,"default_truck_id"?: string | null,"dispatcher_id"?: string | null,"driver_type"?: Database["public"]['Enums']["driver_type"],"email"?: string | null,"emergency_contact_name"?: string | null,"emergency_contact_phone"?: string | null,"first_name": string,"hire_date"?: string | null,"id"?: string,"last_name": string,"medical_card_expires_on"?: string | null,"notes"?: string | null,"organization_id": string,"phone"?: string | null,"status"?: Database["public"]['Enums']["driver_status"],"updated_at"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"archived_by"?: string | null,"cdl_class"?: Database["public"]['Enums']["cdl_class"] | null,"cdl_expires_on"?: string | null,"cdl_number"?: string | null,"cdl_state"?: string | null,"created_at"?: string,"created_by"?: string | null,"default_trailer_id"?: string | null,"default_truck_id"?: string | null,"driver_type"?: Database["public"]['Enums']["driver_type"],"email"?: string | null,"emergency_contact_name"?: string | null,"emergency_contact_phone"?: string | null,"first_name"?: string,"hire_date"?: string | null,"id"?: string,"last_name"?: string,"medical_card_expires_on"?: string | null,"notes"?: string | null,"organization_id"?: string,"phone"?: string | null,"status"?: Database["public"]['Enums']["driver_status"],"updated_at"?: string
+                    "archived_at"?: string | null,"archived_by"?: string | null,"cdl_class"?: Database["public"]['Enums']["cdl_class"] | null,"cdl_expires_on"?: string | null,"cdl_number"?: string | null,"cdl_state"?: string | null,"created_at"?: string,"created_by"?: string | null,"default_trailer_id"?: string | null,"default_truck_id"?: string | null,"dispatcher_id"?: string | null,"driver_type"?: Database["public"]['Enums']["driver_type"],"email"?: string | null,"emergency_contact_name"?: string | null,"emergency_contact_phone"?: string | null,"first_name"?: string,"hire_date"?: string | null,"id"?: string,"last_name"?: string,"medical_card_expires_on"?: string | null,"notes"?: string | null,"organization_id"?: string,"phone"?: string | null,"status"?: Database["public"]['Enums']["driver_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -255,6 +307,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "trucks"
       referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "drivers_organization_id_dispatcher_id_fkey"
+      columns: ["organization_id","dispatcher_id"]
+isOneToOne: false
+      referencedRelation: "organization_members"
+      referencedColumns: ["organization_id","user_id"]
     },{
       foreignKeyName: "drivers_organization_id_fkey"
       columns: ["organization_id"]
@@ -942,6 +1000,27 @@ isOneToOne: false
 "can_manage_member":
 { Args: { "org": string,"p_user": string }; Returns: boolean
                            },
+"can_move_driver":
+{ Args: { "p_from": string,"p_org": string,"p_to": string }; Returns: boolean
+                           },
+"can_read_document_file":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"can_see_dispatcher":
+{ Args: { "p_dispatcher": string,"p_org": string }; Returns: boolean
+                           },
+"can_see_document_entity":
+{ Args: { "p_driver": string,"p_org": string,"p_truck": string,"p_work_order": string }; Returns: boolean
+                           },
+"can_see_driver":
+{ Args: { "p_driver": string,"p_org": string }; Returns: boolean
+                           },
+"can_see_truck":
+{ Args: { "p_org": string,"p_truck": string }; Returns: boolean
+                           },
+"can_see_work_order":
+{ Args: { "p_work_order": string }; Returns: boolean
+                           },
 "can_view_documents":
 { Args: { "p_entity": string,"p_org": string }; Returns: boolean
                            },
@@ -950,6 +1029,9 @@ isOneToOne: false
                            },
 "close_work_order":
 { Args: { "p_closed_on": string,"p_downtime_days"?: number,"p_odometer"?: number,"p_work_order": string }; Returns: undefined
+                           },
+"covers_dispatcher":
+{ Args: { "p_dispatcher": string,"p_org": string }; Returns: boolean
                            },
 "create_default_pm_templates":
 { Args: { "p_org": string }; Returns: undefined
@@ -1040,6 +1122,9 @@ isOneToOne: false
                            },
 "save_load":
 { Args: { "p_driver_ids": (string)[],"p_load": Json,"p_stops": Json }; Returns: string
+                           },
+"set_driver_dispatcher":
+{ Args: { "p_dispatcher": string,"p_driver": string }; Returns: undefined
                            },
 "set_member_roles":
 { Args: { "p_org": string,"p_role_ids": (string)[],"p_user": string }; Returns: undefined

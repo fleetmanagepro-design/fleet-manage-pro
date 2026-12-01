@@ -166,8 +166,17 @@ Role matrix per table is defined in §5. Financial visibility for dispatchers (c
 **Cross-tenant references**: every table that references another tenant-owned row uses a composite foreign key `(organization_id, x_id) → x(organization_id, id)` so a row can never point at another organization's record (implemented from `0003_fleet` on; `trucks`/`trailers` carry `unique (organization_id, id)` for this).
 A truck's drivers are `drivers.default_truck_id = trucks.id` (no `trucks.default_driver_id`, so there is one source of truth and teams work).
 
+### Dispatch teams (`0011a_dispatch_teams`, PRODUCT_SPEC.md §4.4a)
+**dispatch_teams**: id, organization_id, name (unique per org), leader_id (a member; set null when removed)
+**dispatch_team_members**: organization_id, user_id (primary key: one team per dispatcher), team_id
+— every member reads them; `dispatch.teams` writes. Visibility helpers (security definer): `covers_dispatcher(org, user)`
+(yourself, or a dispatcher on a team you lead), `can_see_dispatcher`, `can_see_driver`, `can_see_truck` (through drivers
+whose default truck it is), `can_see_work_order`, `can_see_document_entity`, `can_move_driver(org, from, to)`; RPC
+`set_driver_dispatcher(driver, dispatcher)`. Policies on drivers, trucks, readings, work orders and lines, PM schedules,
+tires, tire events, pay tables, documents and stored files add these checks; `dispatch.see_all` passes them all.
+
 ### Drivers
-**drivers**: id, organization_id, first_name, last_name, phone, email, driver_type (`company`/`owner_operator`/`team`), hire_date, status (`active`/`inactive`/`terminated`), cdl_number, cdl_state, cdl_class (`A`/`B`/`C`), cdl_expires_on, medical_card_expires_on, default_truck_id, default_trailer_id (0004i), emergency_contact_name, emergency_contact_phone, notes, archived_at — CDL unique per (org, state, number) among non-archived
+**drivers**: id, organization_id, first_name, last_name, phone, email, driver_type (`company`/`owner_operator`/`team`), hire_date, status (`active`/`inactive`/`terminated`), cdl_number, cdl_state, cdl_class (`A`/`B`/`C`), cdl_expires_on, medical_card_expires_on, default_truck_id, default_trailer_id (0004i), dispatcher_id (0011a, a member; set only through `set_driver_dispatcher`), emergency_contact_name, emergency_contact_phone, notes, archived_at — CDL unique per (org, state, number) among non-archived
 
 **driver_pay_rules**: id, organization_id, driver_id, effective_from date, pay_type (`per_mile`/`percent`/`flat`), rate_cents_per_mile int, miles_basis (`loaded`/`all`), percent numeric(5,2), percent_basis (`linehaul`/`linehaul_fsc`/`total`), flat_cents bigint, stop_pay_cents bigint, detention_pay_cents_per_hour bigint
 — owner-operators: `pay_type = 'percent'`, `percent` = driver share (100 − company fee), `percent_basis = 'total'`; company drivers: `per_mile`
@@ -281,8 +290,8 @@ built-in roles get. Fleet Director and Fleet Manager: see PRODUCT_SPEC.md §1 an
 | Org settings, users | RW | RW (no billing) | – | – | – | – |
 | Customers | RW | RW | RW | R | RW | R |
 | Loads, stops | RW | RW | RW | R | R | R |
-| Trucks, trailers | RW | RW | R (status RW) | RW | R | R |
-| Drivers, pay rules | RW | RW | R (no pay) | R (no pay) | RW | – |
+| Trucks, trailers | RW | RW | R (status RW); trucks of own drivers only | RW | R | R |
+| Drivers, pay rules | RW | RW | R own drivers only (no pay) | R (no pay) | RW | – |
 | Expenses | RW | RW | load-level RW | equipment RW | RW | R |
 | Maintenance, tires | RW | RW | R | RW | R | R |
 | Invoices, payments | RW | RW | R | – | RW | R |
@@ -293,7 +302,8 @@ built-in roles get. Fleet Director and Fleet Manager: see PRODUCT_SPEC.md §1 an
 Two organizations for isolation tests:
 - **Lakeside Freight LLC** — 12 trucks, 18 trailers, 14 drivers, ~6 months of loads, expenses, work orders.
 - **Prairie Haul Inc** — 3 trucks, 4 trailers, 3 drivers.
-One user per role in Lakeside; one owner in Prairie Haul.
+One user per role in Lakeside; one owner in Prairie Haul. Lakeside also has a second dispatcher and a team leader
+(Team North): Priya has the Reed team on truck 105, the driver on 112 has no dispatcher, Luis has the rest.
 
 ## 7. Migration order
 1. `0001_tenancy` — organizations, members, invitations, helper functions, audit trigger function ✅
@@ -309,3 +319,5 @@ One user per role in Lakeside; one owner in Prairie Haul.
 7. `0007_invoicing` — invoices, lines, payments
 8. `0008_documents_alerts` — documents, links, alerts, import jobs, storage policies
 9. `0009_reporting` — views and functions
+11a. `0011a_dispatch_teams` — dispatch teams, a driver's dispatcher, visibility per dispatcher ✅
+11b. `0011b_load_dispatcher` — a load's dispatcher, visibility of loads

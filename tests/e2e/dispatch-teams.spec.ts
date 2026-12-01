@@ -1,0 +1,115 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { signInAs } from "./support/auth";
+
+// Dispatch visibility (PRODUCT_SPEC.md §4.4a, 0011a). Seed: Priya (dispatch2@) has the Reed team on truck 105, Susan Coleman
+// on 112 has no dispatcher, Luis (dispatch@) has everyone else; Carla (teamlead@) leads Team North = Luis + Priya.
+
+const shown = (page: Page) => page.locator("main").filter({ visible: true });
+
+async function as(browser: Browser, email: string): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await signInAs(page, email);
+  return page;
+}
+
+async function openDriver(page: Page, name: string) {
+  await page.goto(`/drivers?q=${encodeURIComponent(name)}`);
+  await shown(page).getByRole("link", { name, exact: true }).click();
+  await expect(shown(page).getByRole("heading", { name })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+}
+
+async function setDispatcher(page: Page, label: string) {
+  const form = shown(page).getByRole("form", { name: "Dispatcher" });
+  await form.getByLabel("Dispatcher").selectOption({ label });
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByText("Dispatcher saved.")).toBeVisible();
+}
+
+test("a dispatcher sees only their own drivers and trucks, and every trailer", async ({ page }) => {
+  await signInAs(page, "dispatch@lakesidefreight.test");
+  await page.goto("/drivers");
+  await expect(shown(page).getByTestId("driver-Carter-James")).toBeVisible();
+  await expect(shown(page).getByTestId("driver-Reed-Michael")).toHaveCount(0);
+  await expect(shown(page).getByLabel("Filter by dispatcher")).toHaveCount(0);
+
+  await page.goto("/trucks");
+  await expect(shown(page).getByTestId("truck-101")).toBeVisible();
+  await expect(shown(page).getByTestId("truck-105")).toHaveCount(0);
+  await page.goto("/trailers");
+  await expect(shown(page).getByTestId("trailer-5301")).toBeVisible();
+
+  // Not even by the address.
+  const owner = await (await page.context().browser()!.newContext()).newPage();
+  await signInAs(owner, "owner@lakesidefreight.test");
+  await openDriver(owner, "Michael Reed");
+  const url = owner.url();
+  await page.goto(url);
+  await expect(shown(page).getByRole("heading", { name: "Michael Reed" })).toHaveCount(0);
+});
+
+test("the admin gives a driver to a dispatcher, the team leader moves them inside the team", async ({ browser }) => {
+  const admin = await as(browser, "admin@lakesidefreight.test");
+  await openDriver(admin, "Susan Coleman");
+  await setDispatcher(admin, "Priya Nair");
+
+  const priya = await as(browser, "dispatch2@lakesidefreight.test");
+  await priya.goto("/drivers");
+  await expect(shown(priya).getByTestId("driver-Coleman-Susan")).toContainText("Priya Nair");
+  await priya.goto("/trucks");
+  await expect(shown(priya).getByTestId("truck-112")).toBeVisible();
+  // A plain dispatcher can't move drivers.
+  await openDriver(priya, "Susan Coleman");
+  await expect(shown(priya).getByRole("form", { name: "Dispatcher" })).toHaveCount(0);
+
+  const carla = await as(browser, "teamlead@lakesidefreight.test");
+  await carla.goto("/drivers");
+  await expect(shown(carla).getByTestId("driver-Carter-James")).toBeVisible();
+  await expect(shown(carla).getByTestId("driver-Reed-Michael")).toBeVisible();
+  await openDriver(carla, "Susan Coleman");
+  const choices = await shown(carla).getByRole("form", { name: "Dispatcher" }).getByRole("option").allTextContents();
+  expect(choices.sort()).toEqual(["Carla Mendes", "Luis Ortega", "Priya Nair"]);
+  await setDispatcher(carla, "Luis Ortega");
+
+  const luis = await as(browser, "dispatch@lakesidefreight.test");
+  await luis.goto("/drivers?dispatcher=");
+  await expect(shown(luis).getByTestId("driver-Coleman-Susan")).toContainText("Luis Ortega");
+
+  // Back as it was seeded.
+  await admin.reload();
+  await setDispatcher(admin, "No dispatcher");
+  await admin.goto("/drivers?dispatcher=none");
+  await expect(shown(admin).getByTestId("driver-Coleman-Susan")).toBeVisible();
+  await expect(shown(admin).getByTestId("driver-Carter-James")).toHaveCount(0);
+});
+
+test("owners and admins manage dispatch teams", async ({ page }) => {
+  const name = `E2E team ${Date.now().toString().slice(-6)}`;
+  await signInAs(page, "admin@lakesidefreight.test");
+  await page.goto("/settings/dispatch-teams");
+  await expect(shown(page).getByTestId("team-Team North").getByTestId("team-member")).toHaveCount(2);
+
+  const create = shown(page).getByRole("form", { name: "New team" });
+  await create.getByLabel("Team name").fill(name);
+  await create.getByLabel("Leader").selectOption({ label: "Victor Salas" });
+  await create.getByRole("button", { name: "Create team" }).click();
+  const team = shown(page).getByTestId(`team-${name}`);
+  await expect(team).toContainText("Leader: Victor Salas");
+
+  await team.getByLabel(`Dispatcher to add to ${name}`).selectOption({ label: "Grace Holloway" });
+  await team.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(team.getByTestId("team-member")).toHaveText(["Grace HollowayRemove"]);
+  await team.getByRole("button", { name: "Remove Grace Holloway from the team" }).click();
+  await expect(team.getByTestId("team-member")).toHaveCount(0);
+
+  page.once("dialog", (d) => d.accept());
+  await team.getByRole("button", { name: "Delete team" }).click();
+  await expect(shown(page).getByTestId(`team-${name}`)).toHaveCount(0);
+});
+
+test("dispatchers don't see the teams screen", async ({ page }) => {
+  await signInAs(page, "teamlead@lakesidefreight.test");
+  await expect(page.getByRole("link", { name: "Dispatch teams" })).toHaveCount(0);
+  await page.goto("/settings/dispatch-teams");
+  await expect(page.getByText("This page could not be found.")).toBeVisible();
+});

@@ -20,6 +20,8 @@ with seed_users (id, email, first_name, last_name) as (
     ('10000000-0000-4000-8000-000000000006'::uuid, 'viewer@lakesidefreight.test',      'Tom',    'Becker'),
     ('10000000-0000-4000-8000-000000000007'::uuid, 'director@lakesidefreight.test',    'Grace',  'Holloway'),
     ('10000000-0000-4000-8000-000000000008'::uuid, 'fleetmanager@lakesidefreight.test','Victor', 'Salas'),
+    ('10000000-0000-4000-8000-000000000009'::uuid, 'dispatch2@lakesidefreight.test',   'Priya',  'Nair'),
+    ('10000000-0000-4000-8000-000000000010'::uuid, 'teamlead@lakesidefreight.test',    'Carla',  'Mendes'),
     ('20000000-0000-4000-8000-000000000001'::uuid, 'owner@prairiehaul.test',           'Sarah',  'Mendez')
 )
 insert into auth.users (
@@ -67,6 +69,8 @@ with seed_members (organization_id, user_id, role) as (
   ('a0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000006', 'viewer'),
   ('a0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000007', 'fleet_director'),
   ('a0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000008', 'fleet_manager'),
+  ('a0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000009', 'dispatcher'),
+  ('a0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000010', 'dispatcher'),
   ('b0000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'owner')
 ), m as (
   insert into public.organization_members (organization_id, user_id)
@@ -213,6 +217,24 @@ select 'b0000000-0000-4000-8000-000000000001', f, l, '(308) 555-01' || n, 'compa
   'H' || lpad((5100 + n)::text, 8, '0'), 'NE', 'A', current_date + 600, current_date + 200,
   (select id from public.trucks where organization_id = 'b0000000-0000-4000-8000-000000000001' and unit_number = 'PH' || n)
 from (values (1, 'Gary', 'Olsen'), (2, 'Ruth', 'Lindgren'), (3, 'Dale', 'Becker')) v(n, f, l);
+
+-- Dispatch (0011a): Priya has the Reed team on truck 105, the owner-operator on 112 has no dispatcher yet,
+-- Luis has everyone else (incl. the inactive driver). Carla leads Team North (Luis and Priya).
+update public.drivers d set dispatcher_id = case
+    when t.unit_number = '105' then '10000000-0000-4000-8000-000000000009'::uuid
+    when t.unit_number = '112' then null
+    else '10000000-0000-4000-8000-000000000003'::uuid end
+from public.trucks t
+where d.organization_id = 'a0000000-0000-4000-8000-000000000001' and t.id = d.default_truck_id;
+update public.drivers set dispatcher_id = '10000000-0000-4000-8000-000000000003'
+where organization_id = 'a0000000-0000-4000-8000-000000000001' and default_truck_id is null;
+
+insert into public.dispatch_teams (id, organization_id, name, leader_id, created_by) values
+  ('d1000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'Team North',
+   '10000000-0000-4000-8000-000000000010', '10000000-0000-4000-8000-000000000001');
+insert into public.dispatch_team_members (organization_id, user_id, team_id, created_by) values
+  ('a0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000003', 'd1000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001'),
+  ('a0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000009', 'd1000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001');
 
 -- Pay rules: company drivers per mile (with a raise this year), team drivers per mile on all miles,
 -- owner-operators a percentage of linehaul + FSC; one future raise to show an editable rule.
