@@ -207,12 +207,12 @@ last_used_at, archived_at, created_by.
 ```
 load_status: planned, dispatched, at_pickup, in_transit, delivered, invoiced, paid, cancelled
 ```
-**loads**: id, organization_id, load_number (always assigned by the insert trigger from `organization_counters`, never changed — trigger `loads_number_locked` + no column privilege; 0004h), customer_id, customer_reference, status load_status, truck_id, trailer_id, linehaul_cents, fuel_surcharge_cents (not used since 11/12/2026: the app saves 0; older rows keep theirs), loaded_miles, deadhead_miles, commodity, weight_lbs, equipment_type, delivered_at timestamptz, cancelled_reason, is_tonu bool, notes — status, delivered_at and cancelled_reason change only through `change_load_status()`; loads are saved with stops and drivers in one transaction by `save_load()`
+**loads**: id, organization_id, load_number (always assigned by the insert trigger from `organization_counters`, never changed — trigger `loads_number_locked` + no column privilege; 0004h), customer_id, customer_reference, status load_status, truck_id, trailer_id, dispatcher_id (0011d: a member; set by trigger and `set_load_dispatcher` only), linehaul_cents, fuel_surcharge_cents (not used since 11/12/2026: the app saves 0; older rows keep theirs), loaded_miles, deadhead_miles, commodity, weight_lbs, equipment_type, delivered_at timestamptz, cancelled_reason, is_tonu bool, notes — status, delivered_at and cancelled_reason change only through `change_load_status()`; loads are saved with stops and drivers in one transaction by `save_load()`
 **load_drivers**: load_id, driver_id, organization_id, is_primary — supports team loads
 **load_stops**: id, organization_id, load_id, sequence int, stop_type (`pickup`/`delivery`), facility_name, address_line1, city, state, zip, timezone (IANA, facility local time), appointment_start, appointment_end, arrived_at, departed_at, notes, reference_number (pickup # on pickup stops; 0004h)
 **load_accessorials**: id, organization_id, load_id, type (`detention`/`layover`/`lumper`/`tonu`/`stop_off`/`on_time_bonus`/`late_penalty`/`other`), amount_cents, billable_to_customer bool, notes — `late_penalty` is subtracted from the load value
 **load_driver_items** (`0004c`): id, organization_id, load_id, driver_id, description, amount_cents > 0, created_by, created_at — extras paid to a driver on the load in full (no company fee); the driver must be on the load; insert/delete only; owner/admin/dispatcher/accounting
-**load_events**: id, organization_id, load_id, kind (`status_change`/`assignment_override`), from_status, to_status, reason, created_by (no FK), created_at — insert-only
+**load_events**: id, organization_id, load_id, kind (`status_change`/`assignment_override`/`dispatcher_change` 0011c), from_status, to_status, from_dispatcher_id, to_dispatcher_id (0011d, no FK), reason, created_by (no FK), created_at — insert-only
 
 Computed (view `load_financials`): total_revenue_cents, total_miles, rpm, direct_costs_cents, contribution_cents.
 
@@ -321,4 +321,5 @@ One user per role in Lakeside; one owner in Prairie Haul. Lakeside also has a se
 9. `0009_reporting` — views and functions
 11a. `0011a_dispatch_teams` — dispatch teams, a driver's dispatcher, visibility per dispatcher ✅
 11b. `0011b_leaders_manage_team` — team leaders take and release dispatchers ✅
-11c. `0011c_load_dispatcher` — a load's dispatcher, visibility of loads
+11c. `0011c_load_event_dispatcher` — load history kind `dispatcher_change` ✅
+11d. `0011d_load_dispatcher` — `loads.dispatcher_id`, load visibility per dispatcher, `set_load_dispatcher`, `assignment_candidates` ✅

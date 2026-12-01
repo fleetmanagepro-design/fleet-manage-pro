@@ -220,7 +220,11 @@ Status of the MVP build. Updated at the end of every task.
   also tried on a database that already has data before a PR.
 - `0011b_leaders_manage_team` (12/01/2026): a team leader takes free dispatchers into their team and releases them
   ("My team" in the menu); a dispatcher on a team can't be taken until released.
-- Next: part 2, loads (a load's dispatcher, visibility on the list, board and dashboard).
+- `0011c`/`0011d` (12/01/2026), part 2: loads have a dispatcher (the maker, or the first driver's dispatcher); a
+  dispatcher sees only their loads, a team leader the team's, everywhere (list, board, dashboard, search, history).
+  "Dispatcher" on the load page (leader/admin can change it, logged in the history), Dispatcher column and filter on the
+  loads list. The overlap warning checks all of the company's open loads through `assignment_candidates`.
+- Dispatch visibility is done. Not yet: a dispatcher filter on the dispatch board.
 
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the

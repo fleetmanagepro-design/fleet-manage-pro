@@ -12,11 +12,12 @@ create function pg_temp.logout() returns void language sql as $$
   select set_config('request.jwt.claims', '', true);
 $$;
 
--- An unassigned planned load in Org A (its number is assigned automatically)
+-- An unassigned planned load in Org A (its number is assigned automatically), dispatched by Luis (0011d)
 create temp table new_load as
 with l as (
-  insert into public.loads (organization_id, customer_id)
-  values ('a0000000-0000-4000-8000-000000000001', (select id from public.customers where name = 'Riverbend Foods'))
+  insert into public.loads (organization_id, customer_id, dispatcher_id)
+  values ('a0000000-0000-4000-8000-000000000001', (select id from public.customers where name = 'Riverbend Foods'),
+          '10000000-0000-4000-8000-000000000003')
   returning id
 ) select id from l;
 

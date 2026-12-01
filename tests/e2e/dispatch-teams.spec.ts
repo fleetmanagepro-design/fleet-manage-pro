@@ -158,3 +158,34 @@ test("a dispatcher on a team can't be taken by another leader until released", a
   await shown(carla).getByRole("button", { name: "Add", exact: true }).click();
   await expect(shown(carla).getByTestId("team-Team North").getByTestId("team-member")).toHaveCount(2);
 });
+
+// Loads (0011d): seed load 1004 is on truck 105 (Priya), 1011 on 112 (no dispatcher), 1010 on 111 (Luis).
+test("a dispatcher sees only their own loads; the team leader hands one over", async ({ browser }) => {
+  const luis = await as(browser, "dispatch@lakesidefreight.test");
+  await luis.goto("/loads");
+  await expect(shown(luis).getByTestId("load-1010")).toContainText("Luis Ortega");
+  await expect(shown(luis).getByTestId("load-1004")).toHaveCount(0);
+  await expect(shown(luis).getByTestId("load-1011")).toHaveCount(0);
+  await expect(shown(luis).getByLabel("Filter by dispatcher")).toHaveCount(0);
+
+  const carla = await as(browser, "teamlead@lakesidefreight.test");
+  await carla.goto("/loads?dispatcher=10000000-0000-4000-8000-000000000009");
+  await expect(shown(carla).getByTestId("load-1004")).toContainText("Priya Nair");
+  await expect(shown(carla).getByTestId("load-1010")).toHaveCount(0);
+  await shown(carla).getByTestId("load-1004").getByRole("link", { name: "1004" }).click();
+  await carla.waitForLoadState("networkidle");
+  const form = shown(carla).getByRole("form", { name: "Load dispatcher" });
+  await form.getByLabel("Dispatcher").selectOption({ label: "Luis Ortega" });
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByText("Dispatcher saved.")).toBeVisible();
+  await expect(shown(carla).getByTestId("load-event").last()).toContainText("Dispatcher: Priya Nair → Luis Ortega");
+
+  await luis.reload();
+  await expect(shown(luis).getByTestId("load-1004")).toContainText("Luis Ortega");
+
+  // Back as seeded.
+  await carla.reload();
+  await shown(carla).getByRole("form", { name: "Load dispatcher" }).getByLabel("Dispatcher").selectOption({ label: "Priya Nair" });
+  await shown(carla).getByRole("form", { name: "Load dispatcher" }).getByRole("button", { name: "Save" }).click();
+  await expect(shown(carla).getByRole("form", { name: "Load dispatcher" }).getByText("Dispatcher saved.")).toBeVisible();
+});

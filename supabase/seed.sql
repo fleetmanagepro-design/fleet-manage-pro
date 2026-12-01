@@ -520,3 +520,9 @@ begin
     values (v_org, v_tire, 'purchased', current_date - 40, 26, 52400);
   end loop;
 end $$;
+
+-- Dispatch (0011d): loads got their first driver's dispatcher as drivers were put on them. The loads nobody is on
+-- yet were made by Luis; the owner-operator on 112 (no dispatcher) keeps his loads visible only to those who see all.
+update public.loads l set dispatcher_id = '10000000-0000-4000-8000-000000000003'
+where l.organization_id = 'a0000000-0000-4000-8000-000000000001' and l.dispatcher_id is null
+  and not exists (select 1 from public.load_drivers ld where ld.load_id = l.id);

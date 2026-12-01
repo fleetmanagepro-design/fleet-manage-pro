@@ -272,9 +272,12 @@ Fields: name, type (broker / shipper / both), MC number, contact(s), billing ema
 - What hangs off a truck or driver follows it: readings, work orders, PM, tires on it, documents, pay. Spare tires and
   trailer maintenance stay visible.
 - The database enforces all of this (RLS), not only the screens.
-- **Loads (part 2, next):** a load remembers its dispatcher — whoever created it, or the assigned driver's dispatcher
-  when created by someone who sees all. Old loads stay with the old dispatcher when a driver moves. The team leader
-  and owners/admins can change a load's dispatcher.
+- **Loads** (0011d): a load has a dispatcher. A load made by a dispatcher is theirs; a load made by someone who sees all
+  takes the dispatcher of the first driver put on it. Old loads stay with the old dispatcher when a driver moves. The
+  team leader (within the team) and owners/admins change a load's dispatcher on the load's page; it's in the load's
+  history. A dispatcher sees only their loads (a leader: the team's) on the list, the board, the dashboard and search.
+- The overlap warning still checks every open load of the company, so a truck or driver can't be double-booked
+  through a load the dispatcher can't see (only the other load's number is shown).
 
 **AC**
 - A dispatcher can't see another dispatcher's drivers or trucks, in lists, by address, or in search.
