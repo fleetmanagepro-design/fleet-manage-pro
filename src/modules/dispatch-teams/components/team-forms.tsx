@@ -79,7 +79,9 @@ export function DeleteTeamForm({ id, name }: { id: string; name: string }) {
 
 export function AddTeamMemberForm({ teamId, teamName, people }: { teamId: string; teamName: string; people: PersonRef[] }) {
   const [state, action] = useActionState(addTeamMember, initialActionState);
-  if (people.length === 0) return <p className="text-xs text-muted-foreground">Everyone is already on a team.</p>;
+  if (people.length === 0) {
+    return <p className="text-xs text-muted-foreground">Everyone is already on a team. A dispatcher on another team must be released by its leader first.</p>;
+  }
   return (
     <form action={action} className="flex flex-wrap items-center gap-2" noValidate aria-label={`Add a dispatcher to ${teamName}`}>
       <input type="hidden" name="teamId" value={teamId} />
@@ -87,6 +89,7 @@ export function AddTeamMemberForm({ teamId, teamName, people }: { teamId: string
         empty="Choose a dispatcher" />
       <SubmitButton size="sm" variant="outline" pendingLabel="Adding…">Add</SubmitButton>
       <Feedback state={state} />
+      <p className="w-full text-xs text-muted-foreground">Only dispatchers on no team are listed; one on another team must be released by its leader first.</p>
     </form>
   );
 }
@@ -94,9 +97,9 @@ export function AddTeamMemberForm({ teamId, teamName, people }: { teamId: string
 export function RemoveTeamMemberForm({ userId, name }: { userId: string; name: string }) {
   const [state, action] = useActionState(removeTeamMember, initialActionState);
   return (
-    <form action={action} aria-label={`Remove ${name} from the team`} className="inline">
+    <form action={action} aria-label={`Release ${name} from the team`} className="inline">
       <input type="hidden" name="userId" value={userId} />
-      <SubmitButton size="sm" variant="ghost" pendingLabel="Removing…" aria-label={`Remove ${name} from the team`}>Remove</SubmitButton>
+      <SubmitButton size="sm" variant="ghost" pendingLabel="Releasing…" aria-label={`Release ${name} from the team`}>Release</SubmitButton>
       <Feedback state={state} />
     </form>
   );

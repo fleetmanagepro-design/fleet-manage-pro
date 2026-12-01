@@ -8,6 +8,8 @@ import type { Permission } from "@/lib/permissions";
 import { signOut } from "@/modules/accounts/actions";
 import { OrganizationSwitcher } from "@/modules/accounts/components/organization-switcher";
 import { GlobalSearch } from "@/modules/search/components/global-search";
+import { listTeams } from "@/modules/dispatch-teams/queries";
+import { leadsATeam } from "@/modules/dispatch-teams/scope";
 
 /** `needs`: the permission that opens the page; none = every member. */
 type NavItem = NavLinkItem & { needs?: Permission };
@@ -45,9 +47,14 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
 
 export async function AppSidebar() {
   const { user, memberships, active } = await requireOrg();
+  // A team leader (without "Manage dispatch teams") gets "My team" for staffing their own team.
+  const leads = !active.permissions.has("dispatch.teams")
+    && leadsATeam(user.id, await listTeams(active.organizationId));
   const groups: NavGroup[] = NAV.map((g) => ({
     title: g.title,
-    items: g.items.filter((i) => !i.needs || active.permissions.has(i.needs)).map(({ href, label, icon }) => ({ href, label, icon })),
+    items: g.items
+      .filter((i) => !i.needs || active.permissions.has(i.needs) || (leads && i.href === "/settings/dispatch-teams"))
+      .map(({ href, label, icon }) => ({ href, label: leads && href === "/settings/dispatch-teams" ? "My team" : label, icon })),
   })).filter((g) => g.items.length > 0);
 
   return (

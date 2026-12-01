@@ -105,9 +105,12 @@ select throws_ok($$ select public.set_driver_dispatcher((select free_driver from
   '42501', 'Driver not found', 'Carla cannot take a driver nobody gave her team');
 select throws_ok($$ select public.set_driver_dispatcher((select luis_driver from ids), null) $$,
   '42501', null, 'Carla cannot leave a driver without a dispatcher');
-select throws_ok($$ insert into public.dispatch_team_members (organization_id, user_id, team_id)
-                    values ('a0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000008', (select team from ids)) $$,
-  '42501', null, 'a team leader cannot add dispatchers to the team');
+-- Since 0011b a leader takes free members into her team and releases them (more in 0011b's tests).
+select lives_ok($$ insert into public.dispatch_team_members (organization_id, user_id, team_id)
+                   values ('a0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000008', (select team from ids)) $$,
+  'a team leader takes a free member into her team (0011b)');
+select lives_ok($$ delete from public.dispatch_team_members where user_id = '10000000-0000-4000-8000-000000000008' $$,
+  'and releases them');
 select pg_temp.logout();
 select is((select dispatcher_id from public.drivers where id = (select priya_driver from ids)),
   '10000000-0000-4000-8000-000000000003'::uuid, 'the move was saved');

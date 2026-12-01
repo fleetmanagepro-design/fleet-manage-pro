@@ -216,6 +216,10 @@ Status of the MVP build. Updated at the end of every task.
 - Settings → Dispatch teams; "Dispatcher" on the driver's page (owners/admins: anyone; team leader: within the team);
   Dispatcher column and filter on the drivers list.
 - Seed: dispatch2@ (Priya) and teamlead@ (Carla, Team North).
+- Fix (#42): the migration first failed in production because it tried to edit the Owner role; migrations are now
+  also tried on a database that already has data before a PR.
+- `0011b_leaders_manage_team` (12/01/2026): a team leader takes free dispatchers into their team and releases them
+  ("My team" in the menu); a dispatcher on a team can't be taken until released.
 - Next: part 2, loads (a load's dispatcher, visibility on the list, board and dashboard).
 
 ## Open questions for the owner (asked 11/11/2026, answer pending)
