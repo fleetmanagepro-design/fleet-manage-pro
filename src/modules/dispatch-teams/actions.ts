@@ -7,6 +7,7 @@ import { authorizeAction } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
   driverDispatcherSchema,
+  loadDispatcherSchema,
   removeTeamMemberSchema,
   teamIdSchema,
   teamMemberSchema,
@@ -122,6 +123,26 @@ export async function setDriverDispatcher(_prev: ActionState, formData: FormData
   if (error) {
     if (error.code === "22023") return errorState("That person isn't a member of this company.", formData);
     return dbError("setDriverDispatcher", error, formData);
+  }
+  refresh();
+  return { status: "success", message: "Dispatcher saved." };
+}
+
+/** Give a load to a dispatcher. The database checks who may (owners, admins, the team leader) and logs it. */
+export async function setLoadDispatcher(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("loads.view");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = loadDispatcherSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_load_dispatcher", {
+    p_load: parsed.data.loadId,
+    // The generated type says string; null (no dispatcher) is valid in SQL.
+    p_dispatcher: parsed.data.dispatcherId as string,
+  });
+  if (error) {
+    if (error.code === "22023") return errorState("That person isn't a member of this company.", formData);
+    return dbError("setLoadDispatcher", error, formData);
   }
   refresh();
   return { status: "success", message: "Dispatcher saved." };

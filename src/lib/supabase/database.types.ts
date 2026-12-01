@@ -453,14 +453,14 @@ isOneToOne: false
                   ]
                 },"load_events": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"from_status": Database["public"]['Enums']["load_status"] | null,"id": string,"kind": Database["public"]['Enums']["load_event_kind"],"load_id": string,"organization_id": string,"reason": string | null,"to_status": Database["public"]['Enums']["load_status"] | null
+                    "created_at": string,"created_by": string | null,"from_dispatcher_id": string | null,"from_status": Database["public"]['Enums']["load_status"] | null,"id": string,"kind": Database["public"]['Enums']["load_event_kind"],"load_id": string,"organization_id": string,"reason": string | null,"to_dispatcher_id": string | null,"to_status": Database["public"]['Enums']["load_status"] | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"from_status"?: Database["public"]['Enums']["load_status"] | null,"id"?: string,"kind"?: Database["public"]['Enums']["load_event_kind"],"load_id": string,"organization_id": string,"reason"?: string | null,"to_status"?: Database["public"]['Enums']["load_status"] | null
+                    "created_at"?: string,"created_by"?: string | null,"from_dispatcher_id"?: string | null,"from_status"?: Database["public"]['Enums']["load_status"] | null,"id"?: string,"kind"?: Database["public"]['Enums']["load_event_kind"],"load_id": string,"organization_id": string,"reason"?: string | null,"to_dispatcher_id"?: string | null,"to_status"?: Database["public"]['Enums']["load_status"] | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"from_status"?: Database["public"]['Enums']["load_status"] | null,"id"?: string,"kind"?: Database["public"]['Enums']["load_event_kind"],"load_id"?: string,"organization_id"?: string,"reason"?: string | null,"to_status"?: Database["public"]['Enums']["load_status"] | null
+                    "created_at"?: string,"created_by"?: string | null,"from_dispatcher_id"?: string | null,"from_status"?: Database["public"]['Enums']["load_status"] | null,"id"?: string,"kind"?: Database["public"]['Enums']["load_event_kind"],"load_id"?: string,"organization_id"?: string,"reason"?: string | null,"to_dispatcher_id"?: string | null,"to_status"?: Database["public"]['Enums']["load_status"] | null
                   }
                   Relationships: [
                     {
@@ -505,14 +505,14 @@ isOneToOne: false
                   ]
                 },"loads": {
                   Row: {
-                    "cancelled_reason": string | null,"commodity": string | null,"created_at": string,"created_by": string | null,"customer_id": string,"customer_reference": string | null,"deadhead_miles": number,"delivered_at": string | null,"equipment_type": Database["public"]['Enums']["trailer_type"] | null,"fuel_surcharge_cents": number,"id": string,"is_tonu": boolean,"linehaul_cents": number,"load_number": string,"loaded_miles": number | null,"notes": string | null,"organization_id": string,"status": Database["public"]['Enums']["load_status"],"trailer_id": string | null,"truck_id": string | null,"updated_at": string,"weight_lbs": number | null
+                    "cancelled_reason": string | null,"commodity": string | null,"created_at": string,"created_by": string | null,"customer_id": string,"customer_reference": string | null,"deadhead_miles": number,"delivered_at": string | null,"dispatcher_id": string | null,"equipment_type": Database["public"]['Enums']["trailer_type"] | null,"fuel_surcharge_cents": number,"id": string,"is_tonu": boolean,"linehaul_cents": number,"load_number": string,"loaded_miles": number | null,"notes": string | null,"organization_id": string,"status": Database["public"]['Enums']["load_status"],"trailer_id": string | null,"truck_id": string | null,"updated_at": string,"weight_lbs": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_reason"?: string | null,"commodity"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id": string,"customer_reference"?: string | null,"deadhead_miles"?: number,"delivered_at"?: string | null,"equipment_type"?: Database["public"]['Enums']["trailer_type"] | null,"fuel_surcharge_cents"?: number,"id"?: string,"is_tonu"?: boolean,"linehaul_cents"?: number,"load_number": string,"loaded_miles"?: number | null,"notes"?: string | null,"organization_id": string,"status"?: Database["public"]['Enums']["load_status"],"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string,"weight_lbs"?: number | null
+                    "cancelled_reason"?: string | null,"commodity"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id": string,"customer_reference"?: string | null,"deadhead_miles"?: number,"delivered_at"?: string | null,"dispatcher_id"?: string | null,"equipment_type"?: Database["public"]['Enums']["trailer_type"] | null,"fuel_surcharge_cents"?: number,"id"?: string,"is_tonu"?: boolean,"linehaul_cents"?: number,"load_number": string,"loaded_miles"?: number | null,"notes"?: string | null,"organization_id": string,"status"?: Database["public"]['Enums']["load_status"],"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string,"weight_lbs"?: number | null
                   }
                   Update: {
-                    "cancelled_reason"?: string | null,"commodity"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string,"customer_reference"?: string | null,"deadhead_miles"?: number,"delivered_at"?: string | null,"equipment_type"?: Database["public"]['Enums']["trailer_type"] | null,"fuel_surcharge_cents"?: number,"id"?: string,"is_tonu"?: boolean,"linehaul_cents"?: number,"load_number"?: string,"loaded_miles"?: number | null,"notes"?: string | null,"organization_id"?: string,"status"?: Database["public"]['Enums']["load_status"],"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string,"weight_lbs"?: number | null
+                    "cancelled_reason"?: string | null,"commodity"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string,"customer_reference"?: string | null,"deadhead_miles"?: number,"delivered_at"?: string | null,"dispatcher_id"?: string | null,"equipment_type"?: Database["public"]['Enums']["trailer_type"] | null,"fuel_surcharge_cents"?: number,"id"?: string,"is_tonu"?: boolean,"linehaul_cents"?: number,"load_number"?: string,"loaded_miles"?: number | null,"notes"?: string | null,"organization_id"?: string,"status"?: Database["public"]['Enums']["load_status"],"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string,"weight_lbs"?: number | null
                   }
                   Relationships: [
                     {
@@ -521,6 +521,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "customers"
       referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "loads_organization_id_dispatcher_id_fkey"
+      columns: ["organization_id","dispatcher_id"]
+isOneToOne: false
+      referencedRelation: "organization_members"
+      referencedColumns: ["organization_id","user_id"]
     },{
       foreignKeyName: "loads_organization_id_fkey"
       columns: ["organization_id"]
@@ -982,6 +988,11 @@ isOneToOne: false
 "assign_load":
 { Args: { "p_driver_ids": (string)[],"p_load": string,"p_trailer": string,"p_truck": string }; Returns: undefined
                            },
+"assignment_candidates":
+{ Args: { "p_drivers": (string)[],"p_org": string,"p_truck": string }; Returns: {
+              "driver_ids": (string)[],"id": string,"load_number": string,"stops": Json,"truck_id": string
+            }[]
+                           },
 "can_add_documents":
 { Args: { "p_entity": string,"p_org": string }; Returns: boolean
                            },
@@ -1014,6 +1025,9 @@ isOneToOne: false
                            },
 "can_see_driver":
 { Args: { "p_driver": string,"p_org": string }; Returns: boolean
+                           },
+"can_see_load":
+{ Args: { "p_load": string }; Returns: boolean
                            },
 "can_see_truck":
 { Args: { "p_org": string,"p_truck": string }; Returns: boolean
@@ -1067,6 +1081,9 @@ isOneToOne: false
                            },
 "is_org_owner":
 { Args: { "org": string }; Returns: boolean
+                           },
+"leads_team":
+{ Args: { "p_org": string,"p_team": string }; Returns: boolean
                            },
 "list_organization_members":
 { Args: { "p_org": string }; Returns: {
@@ -1126,6 +1143,9 @@ isOneToOne: false
 "set_driver_dispatcher":
 { Args: { "p_dispatcher": string,"p_driver": string }; Returns: undefined
                            },
+"set_load_dispatcher":
+{ Args: { "p_dispatcher": string,"p_load": string }; Returns: undefined
+                           },
 "set_member_roles":
 { Args: { "p_org": string,"p_role_ids": (string)[],"p_user": string }; Returns: undefined
                            },
@@ -1183,7 +1203,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "accessorial_type": "detention"|"layover"|"lumper"|"tonu"|"stop_off"|"other"|"on_time_bonus"|"late_penalty","asset_status": "active"|"in_shop"|"out_of_service"|"sold","asset_type": "truck"|"trailer","audit_action": "insert"|"update"|"void"|"delete","cdl_class": "A"|"B"|"C","customer_status": "active"|"inactive"|"do_not_use","customer_type": "broker"|"shipper"|"both","deduction_kind": "percent_of_gross"|"fixed_weekly"|"per_mile","driver_status": "active"|"inactive"|"terminated","driver_type": "company"|"owner_operator"|"team","load_event_kind": "status_change"|"assignment_override","load_status": "planned"|"dispatched"|"at_pickup"|"in_transit"|"delivered"|"invoiced"|"paid"|"cancelled","meter_source": "manual"|"fuel"|"work_order"|"load","meter_type": "odometer"|"hubodometer"|"reefer_hours","miles_basis": "loaded"|"all","org_role": "owner"|"admin"|"fleet_director"|"fleet_manager"|"dispatcher"|"maintenance"|"accounting"|"viewer","ownership_type": "owned"|"financed"|"leased","pay_type": "per_mile"|"percent"|"flat","percent_basis": "linehaul"|"linehaul_fsc"|"total","pm_applies_to": "truck"|"trailer"|"reefer","statement_line_type": "load"|"extra"|"deduction"|"carryover","stop_type": "pickup"|"delivery","tire_event_type": "purchased"|"mounted"|"removed"|"rotated"|"tread_check"|"repaired"|"retreaded"|"scrapped","tire_status": "in_service"|"spare"|"retread"|"scrapped","trailer_type": "dry_van"|"reefer"|"flatbed"|"step_deck"|"other","work_order_line_type": "part"|"labor"|"fee","work_order_status": "open"|"closed"|"voided","work_order_type": "repair"|"preventive"|"inspection"|"breakdown"|"tire"
+            "accessorial_type": "detention"|"layover"|"lumper"|"tonu"|"stop_off"|"other"|"on_time_bonus"|"late_penalty","asset_status": "active"|"in_shop"|"out_of_service"|"sold","asset_type": "truck"|"trailer","audit_action": "insert"|"update"|"void"|"delete","cdl_class": "A"|"B"|"C","customer_status": "active"|"inactive"|"do_not_use","customer_type": "broker"|"shipper"|"both","deduction_kind": "percent_of_gross"|"fixed_weekly"|"per_mile","driver_status": "active"|"inactive"|"terminated","driver_type": "company"|"owner_operator"|"team","load_event_kind": "status_change"|"assignment_override"|"dispatcher_change","load_status": "planned"|"dispatched"|"at_pickup"|"in_transit"|"delivered"|"invoiced"|"paid"|"cancelled","meter_source": "manual"|"fuel"|"work_order"|"load","meter_type": "odometer"|"hubodometer"|"reefer_hours","miles_basis": "loaded"|"all","org_role": "owner"|"admin"|"fleet_director"|"fleet_manager"|"dispatcher"|"maintenance"|"accounting"|"viewer","ownership_type": "owned"|"financed"|"leased","pay_type": "per_mile"|"percent"|"flat","percent_basis": "linehaul"|"linehaul_fsc"|"total","pm_applies_to": "truck"|"trailer"|"reefer","statement_line_type": "load"|"extra"|"deduction"|"carryover","stop_type": "pickup"|"delivery","tire_event_type": "purchased"|"mounted"|"removed"|"rotated"|"tread_check"|"repaired"|"retreaded"|"scrapped","tire_status": "in_service"|"spare"|"retread"|"scrapped","trailer_type": "dry_van"|"reefer"|"flatbed"|"step_deck"|"other","work_order_line_type": "part"|"labor"|"fee","work_order_status": "open"|"closed"|"voided","work_order_type": "repair"|"preventive"|"inspection"|"breakdown"|"tire"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1299,7 +1319,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "accessorial_type": ["detention", "layover", "lumper", "tonu", "stop_off", "other", "on_time_bonus", "late_penalty"],"asset_status": ["active", "in_shop", "out_of_service", "sold"],"asset_type": ["truck", "trailer"],"audit_action": ["insert", "update", "void", "delete"],"cdl_class": ["A", "B", "C"],"customer_status": ["active", "inactive", "do_not_use"],"customer_type": ["broker", "shipper", "both"],"deduction_kind": ["percent_of_gross", "fixed_weekly", "per_mile"],"driver_status": ["active", "inactive", "terminated"],"driver_type": ["company", "owner_operator", "team"],"load_event_kind": ["status_change", "assignment_override"],"load_status": ["planned", "dispatched", "at_pickup", "in_transit", "delivered", "invoiced", "paid", "cancelled"],"meter_source": ["manual", "fuel", "work_order", "load"],"meter_type": ["odometer", "hubodometer", "reefer_hours"],"miles_basis": ["loaded", "all"],"org_role": ["owner", "admin", "fleet_director", "fleet_manager", "dispatcher", "maintenance", "accounting", "viewer"],"ownership_type": ["owned", "financed", "leased"],"pay_type": ["per_mile", "percent", "flat"],"percent_basis": ["linehaul", "linehaul_fsc", "total"],"pm_applies_to": ["truck", "trailer", "reefer"],"statement_line_type": ["load", "extra", "deduction", "carryover"],"stop_type": ["pickup", "delivery"],"tire_event_type": ["purchased", "mounted", "removed", "rotated", "tread_check", "repaired", "retreaded", "scrapped"],"tire_status": ["in_service", "spare", "retread", "scrapped"],"trailer_type": ["dry_van", "reefer", "flatbed", "step_deck", "other"],"work_order_line_type": ["part", "labor", "fee"],"work_order_status": ["open", "closed", "voided"],"work_order_type": ["repair", "preventive", "inspection", "breakdown", "tire"]
+            "accessorial_type": ["detention", "layover", "lumper", "tonu", "stop_off", "other", "on_time_bonus", "late_penalty"],"asset_status": ["active", "in_shop", "out_of_service", "sold"],"asset_type": ["truck", "trailer"],"audit_action": ["insert", "update", "void", "delete"],"cdl_class": ["A", "B", "C"],"customer_status": ["active", "inactive", "do_not_use"],"customer_type": ["broker", "shipper", "both"],"deduction_kind": ["percent_of_gross", "fixed_weekly", "per_mile"],"driver_status": ["active", "inactive", "terminated"],"driver_type": ["company", "owner_operator", "team"],"load_event_kind": ["status_change", "assignment_override", "dispatcher_change"],"load_status": ["planned", "dispatched", "at_pickup", "in_transit", "delivered", "invoiced", "paid", "cancelled"],"meter_source": ["manual", "fuel", "work_order", "load"],"meter_type": ["odometer", "hubodometer", "reefer_hours"],"miles_basis": ["loaded", "all"],"org_role": ["owner", "admin", "fleet_director", "fleet_manager", "dispatcher", "maintenance", "accounting", "viewer"],"ownership_type": ["owned", "financed", "leased"],"pay_type": ["per_mile", "percent", "flat"],"percent_basis": ["linehaul", "linehaul_fsc", "total"],"pm_applies_to": ["truck", "trailer", "reefer"],"statement_line_type": ["load", "extra", "deduction", "carryover"],"stop_type": ["pickup", "delivery"],"tire_event_type": ["purchased", "mounted", "removed", "rotated", "tread_check", "repaired", "retreaded", "scrapped"],"tire_status": ["in_service", "spare", "retread", "scrapped"],"trailer_type": ["dry_van", "reefer", "flatbed", "step_deck", "other"],"work_order_line_type": ["part", "labor", "fee"],"work_order_status": ["open", "closed", "voided"],"work_order_type": ["repair", "preventive", "inspection", "breakdown", "tire"]
           }
         }
 } as const

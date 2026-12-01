@@ -6,7 +6,8 @@ const utcDay = (days: number) => new Date(Date.now() + days * 86_400_000).toISOS
 const us = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(0, 4)}`;
 
 test("loads can be filtered by pickup date", async ({ page }) => {
-  await signInAs(page, "dispatch@lakesidefreight.test");
+  // The admin sees every load; load 1011's driver has no dispatcher (0011d), so a dispatcher wouldn't see it.
+  await signInAs(page, "admin@lakesidefreight.test");
   await page.goto("/loads");
   // seed: load 1010 is picked up 156 days ago at 08:00 Chicago, load 1011 three days later
   const day = utcDay(-156);

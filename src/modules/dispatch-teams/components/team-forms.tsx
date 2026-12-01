@@ -5,7 +5,9 @@ import { FormField } from "@/components/form-field";
 import { SubmitButton } from "@/components/submit-button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { initialActionState, type ActionState } from "@/lib/action-state";
-import { addTeamMember, createTeam, deleteTeam, removeTeamMember, setDriverDispatcher, updateTeam } from "../actions";
+import {
+  addTeamMember, createTeam, deleteTeam, removeTeamMember, setDriverDispatcher, setLoadDispatcher, updateTeam,
+} from "../actions";
 import type { PersonRef } from "../scope";
 
 function Feedback({ state, fieldErrors }: { state: ActionState; fieldErrors?: boolean }) {
@@ -114,6 +116,24 @@ export function DriverDispatcherForm({ driverId, current, people, allowNone }: {
     <form action={action} className="flex flex-wrap items-center gap-2" noValidate aria-label="Dispatcher">
       <input type="hidden" name="driverId" value={driverId} />
       <NativeSelect name="dispatcherId" aria-label="Dispatcher" defaultValue={current ?? ""} className="min-w-48">
+        {(allowNone || !current) && <NativeSelectOption value="">No dispatcher</NativeSelectOption>}
+        {people.map((p) => <NativeSelectOption key={p.userId} value={p.userId}>{p.name}</NativeSelectOption>)}
+      </NativeSelect>
+      <SubmitButton size="sm" variant="outline" pendingLabel="Saving…">Save</SubmitButton>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+/** On a load: who dispatches it. */
+export function LoadDispatcherForm({ loadId, current, people, allowNone }: {
+  loadId: string; current: string | null; people: PersonRef[]; allowNone: boolean;
+}) {
+  const [state, action] = useActionState(setLoadDispatcher, initialActionState);
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-2" noValidate aria-label="Load dispatcher">
+      <input type="hidden" name="loadId" value={loadId} />
+      <NativeSelect name="dispatcherId" aria-label="Dispatcher" defaultValue={current ?? ""} size="sm" className="min-w-40">
         {(allowNone || !current) && <NativeSelectOption value="">No dispatcher</NativeSelectOption>}
         {people.map((p) => <NativeSelectOption key={p.userId} value={p.userId}>{p.name}</NativeSelectOption>)}
       </NativeSelect>

@@ -27,6 +27,9 @@ import { loadPayDay } from "@/modules/drivers/calculations";
 import { canEditLoads } from "@/modules/dispatch/status";
 import { DetailList, NotBuiltYet, PageLoading, SectionCard } from "@/modules/fleet/components/asset-page";
 import { TRAILER_TYPE_LABELS } from "@/modules/fleet/labels";
+import { LoadDispatcherForm } from "@/modules/dispatch-teams/components/team-forms";
+import { listPeople, listTeams } from "@/modules/dispatch-teams/queries";
+import { canChangeDispatcher, dispatcherChoices } from "@/modules/dispatch-teams/scope";
 
 export const metadata = { title: "Load · Fleet Manage Pro" };
 
@@ -39,10 +42,14 @@ export default function LoadPage({ params }: PageProps<"/loads/[id]">) {
 }
 
 async function LoadDetailPage({ params }: Pick<PageProps<"/loads/[id]">, "params">) {
-  const { active } = await requirePermission("loads.view");
+  const { user, active } = await requirePermission("loads.view");
   const id = z.uuid().safeParse((await params).id);
   const load = id.success ? await getLoad(active.organizationId, id.data) : null;
   if (!load) notFound();
+  const [teams, people] = await Promise.all([listTeams(active.organizationId), listPeople(active.organizationId)]);
+  const canManageTeams = active.permissions.has("dispatch.teams");
+  const dispatcherName = load.dispatcher_id ? people.find((p) => p.userId === load.dispatcher_id)?.name ?? "—" : "None";
+  const changeDispatcher = canChangeDispatcher({ userId: user.id, canManageTeams, teams, currentDispatcher: load.dispatcher_id });
 
   const editable = canEditLoads(active.permissions) && load.status !== "invoiced" && load.status !== "paid";
   const revenue = loadRevenueCents(load, load.accessorials);
@@ -162,6 +169,10 @@ async function LoadDetailPage({ params }: Pick<PageProps<"/loads/[id]">, "params
           <SectionCard title="Assignment">
             <DetailList
               rows={[
+                ["Dispatcher", changeDispatcher ? (
+                  <LoadDispatcherForm key="d" loadId={load.id} current={load.dispatcher_id} allowNone={canManageTeams}
+                    people={dispatcherChoices({ userId: user.id, canManageTeams, teams, members: people })} />
+                ) : dispatcherName],
                 ["Truck", load.truck ? <Link key="t" href={`/trucks/${load.truck.id}`} className="hover:underline">{load.truck.unit_number}</Link> : "Not assigned"],
                 ["Trailer", load.trailer ? <Link key="tr" href={`/trailers/${load.trailer.id}`} className="hover:underline">{load.trailer.unit_number}</Link> : "Not assigned"],
                 ["Driver", drivers.length
@@ -196,7 +207,9 @@ async function History({ load, organizationId, timezone }: { load: LoadDetail; o
         <li key={e.id} className="flex flex-wrap gap-x-2" data-testid="load-event">
           <span className="text-muted-foreground tabular-nums">{formatInZone(e.created_at, timezone)}</span>
           <span>
-            {e.kind === "assignment_override"
+            {e.kind === "dispatcher_change"
+              ? `Dispatcher: ${e.from_dispatcher_id ? `${who.get(e.from_dispatcher_id) ?? "former member"} → ` : ""}${e.to_dispatcher_id ? who.get(e.to_dispatcher_id) ?? "former member" : "none"}`
+              : e.kind === "assignment_override"
               ? "Overlap override"
               : e.from_status
                 ? `${LOAD_STATUS_LABELS[e.from_status]} → ${LOAD_STATUS_LABELS[e.to_status ?? "planned"]}`

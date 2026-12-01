@@ -17,6 +17,8 @@ import { LOAD_STATUSES, LOAD_STATUS_LABELS, type LoadStatus } from "@/modules/di
 import { type LoadStop, listLoads, loadFormOptions } from "@/modules/dispatch/queries";
 import { canEditLoads } from "@/modules/dispatch/status";
 import { PageLoading } from "@/modules/fleet/components/asset-page";
+import { listPeople, listTeams } from "@/modules/dispatch-teams/queries";
+import { coveredDispatchers, leadsATeam } from "@/modules/dispatch-teams/scope";
 
 export const metadata = { title: "Loads · Fleet Manage Pro" };
 
@@ -43,14 +45,24 @@ function StopCell({ stop }: { stop?: LoadStop }) {
 }
 
 async function Loads({ searchParams }: Pick<PageProps<"/loads">, "searchParams">) {
-  const { active } = await requirePermission("loads.view");
+  const { user, active } = await requirePermission("loads.view");
   const sp = await searchParams;
+  const [teams, people] = await Promise.all([listTeams(active.organizationId), listPeople(active.organizationId)]);
+  const nameOf = new Map(people.map((p) => [p.userId, p.name]));
+  // The dispatcher filter is for whoever sees more than their own loads.
+  const seesAll = active.permissions.has("dispatch.see_all");
+  const dispatcherOptions = (seesAll
+    ? people
+    : leadsATeam(user.id, teams) ? people.filter((p) => coveredDispatchers(user.id, teams).has(p.userId)) : [])
+    .slice().sort((a, b) => a.name.localeCompare(b.name));
+  const dispatcherParam = pick(sp.dispatcher);
+  const dispatcherId = dispatcherParam === "none" || (dispatcherParam && nameOf.has(dispatcherParam)) ? dispatcherParam : undefined;
   const status = LOAD_STATUSES.includes(sp.status as LoadStatus) ? (sp.status as LoadStatus) : undefined;
   const term = searchTerm(sp.q);
   const range = pickupDateRange(sp.from, sp.to);
-  const filter = { search: term ?? undefined, pickupFrom: range.from, pickupTo: range.to, timeZone: active.timezone, status, customerId: pick(sp.customer), truckId: pick(sp.truck), driverId: pick(sp.driver) };
+  const filter = { search: term ?? undefined, pickupFrom: range.from, pickupTo: range.to, timeZone: active.timezone, status, customerId: pick(sp.customer), truckId: pick(sp.truck), driverId: pick(sp.driver), dispatcherId };
   const [loads, options] = await Promise.all([listLoads(active.organizationId, filter), loadFormOptions(active.organizationId)]);
-  const filtered = [filter.search, filter.pickupFrom, filter.pickupTo, filter.status, filter.customerId, filter.truckId, filter.driverId].some(Boolean);
+  const filtered = [filter.search, filter.pickupFrom, filter.pickupTo, filter.status, filter.customerId, filter.truckId, filter.driverId, filter.dispatcherId].some(Boolean);
 
   return (
     <div className="grid max-w-7xl gap-4">
@@ -77,6 +89,13 @@ async function Loads({ searchParams }: Pick<PageProps<"/loads">, "searchParams">
           <NativeSelectOption value="">All drivers</NativeSelectOption>
           {options.drivers.map((d) => <NativeSelectOption key={d.id} value={d.id}>{d.label}</NativeSelectOption>)}
         </NativeSelect>
+        {dispatcherOptions.length > 0 && (
+          <NativeSelect name="dispatcher" defaultValue={dispatcherId ?? ""} aria-label="Filter by dispatcher" size="sm" className="min-w-40">
+            <NativeSelectOption value="">All dispatchers</NativeSelectOption>
+            {seesAll && <NativeSelectOption value="none">No dispatcher</NativeSelectOption>}
+            {dispatcherOptions.map((p) => <NativeSelectOption key={p.userId} value={p.userId}>{p.name}</NativeSelectOption>)}
+          </NativeSelect>
+        )}
         <label className="flex items-center gap-1.5">
           <span className="text-muted-foreground">Pickup from</span>
           <Input name="from" type="date" defaultValue={range.from ?? ""} aria-label="Pickup from" className="h-7 w-36" />
@@ -103,6 +122,7 @@ async function Loads({ searchParams }: Pick<PageProps<"/loads">, "searchParams">
                   <TableHead>Delivery</TableHead>
                   <TableHead>Truck</TableHead>
                   <TableHead>Driver</TableHead>
+                  <TableHead>Dispatcher</TableHead>
                   <TableHead className="text-right">Revenue</TableHead>
                   <TableHead className="text-right">Miles</TableHead>
                   <TableHead className="text-right">RPM</TableHead>
@@ -129,6 +149,7 @@ async function Loads({ searchParams }: Pick<PageProps<"/loads">, "searchParams">
                         {l.drivers.map((d) => d.driver && `${d.driver.first_name} ${d.driver.last_name}`).filter(Boolean).join(" & ") ||
                           <span className="text-muted-foreground">—</span>}
                       </TableCell>
+                      <TableCell>{l.dispatcher_id ? nameOf.get(l.dispatcher_id) ?? "—" : <span className="text-muted-foreground">—</span>}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatCents(revenue)}</TableCell>
                       <TableCell className="text-right tabular-nums">{miles ? formatMiles(miles) : "—"}</TableCell>
                       <TableCell className="text-right tabular-nums">{rpm === null ? "—" : formatCents(rpm)}</TableCell>

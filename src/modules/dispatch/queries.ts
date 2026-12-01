@@ -44,6 +44,8 @@ export type LoadFilter = {
   customerId?: string;
   truckId?: string;
   driverId?: string;
+  /** A member's id, or "none" for loads without a dispatcher (0011d). */
+  dispatcherId?: string;
 };
 
 function sortChildren<T extends { stops: LoadStop[]; drivers: { is_primary: boolean }[] }>(l: T): T {
@@ -115,6 +117,7 @@ export async function listLoads(organizationId: string, filter: LoadFilter = {},
   if (filter.status) q = q.eq("status", filter.status);
   if (filter.customerId) q = q.eq("customer_id", filter.customerId);
   if (filter.truckId) q = q.eq("truck_id", filter.truckId);
+  if (filter.dispatcherId) q = filter.dispatcherId === "none" ? q.is("dispatcher_id", null) : q.eq("dispatcher_id", filter.dispatcherId);
   if (loadIds) q = q.in("id", loadIds);
   const { data, error } = await q
     .order("created_at", { ascending: false })
@@ -158,7 +161,10 @@ export async function listLoadEvents(organizationId: string, loadId: string): Pr
   return data ?? [];
 }
 
-/** Open loads using this truck or these drivers, for the overlap warning. */
+/**
+ * Open loads using this truck or these drivers, for the overlap warning. Comes from assignment_candidates() (0011d),
+ * which sees every open load of the company (numbers and times only), including loads this user can't open.
+ */
 export async function listAssignmentCandidates(
   organizationId: string,
   truckId: string | null,
@@ -166,21 +172,12 @@ export async function listAssignmentCandidates(
 ): Promise<AssignmentCandidate[]> {
   if (!truckId && driverIds.length === 0) return [];
   const supabase = await createClient();
-  let ids = new Set<string>();
-  if (driverIds.length) {
-    const { data, error } = await supabase
-      .from("load_drivers").select("load_id").eq("organization_id", organizationId).in("driver_id", driverIds);
-    if (error) throw new Error("Could not check driver assignments.");
-    ids = new Set((data ?? []).map((d) => d.load_id));
-  }
-  let q = supabase
-    .from("loads")
-    .select("id, load_number, truck_id, stops:load_stops ( appointment_start, appointment_end ), drivers:load_drivers ( driver_id )")
-    .eq("organization_id", organizationId)
-    .in("status", ["planned", "dispatched", "at_pickup", "in_transit"]);
-  const or = [truckId ? `truck_id.eq.${truckId}` : null, ids.size ? `id.in.(${[...ids].join(",")})` : null].filter(Boolean);
-  if (or.length) q = q.or(or.join(","));
-  const { data, error } = await q;
+  const { data, error } = await supabase.rpc("assignment_candidates", {
+    p_org: organizationId,
+    // The generated types say string; null (no truck) is valid in SQL.
+    p_truck: truckId as string,
+    p_drivers: driverIds,
+  });
   if (error) {
     console.error("listAssignmentCandidates failed", { error });
     throw new Error("Could not check assignments.");
@@ -189,8 +186,8 @@ export async function listAssignmentCandidates(
     id: l.id,
     load_number: l.load_number,
     truck_id: l.truck_id,
-    driver_ids: (l.drivers ?? []).map((d) => d.driver_id),
-    stops: l.stops ?? [],
+    driver_ids: l.driver_ids ?? [],
+    stops: (l.stops ?? []) as { appointment_start: string | null; appointment_end: string | null }[],
   }));
 }
 
