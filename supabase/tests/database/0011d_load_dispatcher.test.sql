@@ -38,10 +38,12 @@ select is((select dispatcher_id from public.loads where id = (select free_load f
 -- =============================================================================
 select pg_temp.login('10000000-0000-4000-8000-000000000003'); -- Luis
 select ok((select count(*) from public.loads where id = (select luis_load from ids)) = 1, 'Luis sees his load');
-select is((select count(*)::int from public.loads where id in ((select priya_load from ids), (select free_load from ids))), 0,
-  'Luis does not see Priya''s load or a load without a dispatcher');
-select is((select count(*)::int from public.loads where dispatcher_id is distinct from '10000000-0000-4000-8000-000000000003'), 0,
-  'every load Luis sees is his');
+select is((select count(*)::int from public.loads where id = (select priya_load from ids)), 0, 'Luis does not see Priya''s load');
+select is((select count(*)::int from public.loads where dispatcher_id <> '10000000-0000-4000-8000-000000000003'), 0,
+  'every load Luis sees is his or open');
+select is((select count(*)::int from public.loads where id = (select free_load from ids)), 1, 'Luis sees an open load (0011e)');
+select throws_ok($$ select public.change_load_status((select free_load from ids), 'cancelled', 'test') $$,
+  '42501', 'Load not found', 'but cannot change an open load before taking it');
 select is((select count(*)::int from public.load_stops where load_id = (select priya_load from ids)), 0, 'nor its stops');
 select is((select count(*)::int from public.load_drivers where load_id = (select priya_load from ids)), 0, 'nor its drivers');
 select is((select count(*)::int from public.load_events where load_id = (select priya_load from ids)), 0, 'nor its history');
@@ -71,24 +73,45 @@ select ok((select count(*) from public.assignment_candidates('a0000000-0000-4000
 select pg_temp.logout();
 
 -- =============================================================================
--- Loads made by someone who sees all take the first driver's dispatcher
+-- Loads made by someone who sees all are open until a dispatcher takes one (0011e)
 -- =============================================================================
 select pg_temp.login('10000000-0000-4000-8000-000000000002'); -- admin
 create temp table admin_load (id uuid);
 grant all on admin_load to authenticated;
 insert into admin_load select public.save_load(jsonb_build_object('organization_id', 'a0000000-0000-4000-8000-000000000001',
   'customer_id', (select customer from ids), 'linehaul_cents', 100000), '[]'::jsonb, '{}');
-select is((select dispatcher_id from public.loads where id = (select id from admin_load)), null, 'an admin''s new load has no dispatcher yet');
 select lives_ok($$ select public.assign_load((select id from admin_load), null, null, array[(select priya_driver from ids)]) $$,
   'the admin puts Priya''s driver on it');
-select is((select dispatcher_id from public.loads where id = (select id from admin_load)), '10000000-0000-4000-8000-000000000009'::uuid,
-  'the load takes the driver''s dispatcher');
-select ok(exists (select 1 from public.load_events where load_id = (select id from admin_load) and kind = 'dispatcher_change'
-                  and to_dispatcher_id = '10000000-0000-4000-8000-000000000009'), 'and it is in the history');
+select is((select dispatcher_id from public.loads where id = (select id from admin_load)), null,
+  'the load stays open: putting a driver on it doesn''t give it a dispatcher');
+select pg_temp.logout();
+
+select pg_temp.login('10000000-0000-4000-8000-000000000009'); -- Priya
+select is((select count(*)::int from public.loads where id = (select id from admin_load)), 1, 'every dispatcher sees the open load');
+select is((select count(*)::int from public.load_drivers where load_id = (select id from admin_load)), 1, 'with its details (the driver on it)');
+select throws_ok($$ select public.assign_load((select id from admin_load), null, null, '{}') $$,
+  '42501', 'Load not found', 'Priya cannot change it before taking it');
+select pg_temp.logout();
+
+select pg_temp.login('10000000-0000-4000-8000-000000000003'); -- Luis
+select lives_ok($$ select public.claim_load((select id from admin_load)) $$, 'Luis takes the open load');
 select lives_ok($$ select public.assign_load((select id from admin_load), null, null, array[(select id from public.drivers where last_name = 'Carter')]) $$,
-  'the admin puts another dispatcher''s driver on it');
-select is((select dispatcher_id from public.loads where id = (select id from admin_load)), '10000000-0000-4000-8000-000000000009'::uuid,
-  'a load keeps its dispatcher when its driver changes');
+  'and can now work on it');
+select pg_temp.logout();
+select is((select dispatcher_id from public.loads where id = (select id from admin_load)), '10000000-0000-4000-8000-000000000003'::uuid,
+  'the load is Luis''s');
+select ok(exists (select 1 from public.load_events where load_id = (select id from admin_load) and kind = 'dispatcher_change'
+                  and from_dispatcher_id is null and to_dispatcher_id = '10000000-0000-4000-8000-000000000003'
+                  and created_by = '10000000-0000-4000-8000-000000000003'), 'taking it is in the history');
+
+select pg_temp.login('10000000-0000-4000-8000-000000000009'); -- Priya
+select throws_ok($$ select public.claim_load((select id from admin_load)) $$,
+  'P0001', 'Another dispatcher has already taken this load', 'a taken load can''t be taken again');
+select is((select count(*)::int from public.loads where id = (select id from admin_load)), 0, 'and Priya no longer sees it');
+select pg_temp.logout();
+
+select pg_temp.login('10000000-0000-4000-8000-000000000006'); -- viewer: loads.view, no loads.edit
+select throws_ok($$ select public.claim_load((select free_load from ids)) $$, '42501', 'Load not found', 'a viewer cannot take loads');
 select pg_temp.logout();
 
 -- =============================================================================
@@ -108,7 +131,7 @@ select ok(exists (select 1 from public.load_events where load_id = (select priya
 select throws_ok($$ select public.set_load_dispatcher((select priya_load from ids), '10000000-0000-4000-8000-000000000008') $$,
   '42501', 'Only owners, admins and team leaders can change a load''s dispatcher', 'Carla cannot give a load outside her team');
 select throws_ok($$ select public.set_load_dispatcher((select free_load from ids), '10000000-0000-4000-8000-000000000003') $$,
-  '42501', 'Load not found', 'Carla cannot take a load nobody gave her team');
+  '42501', 'Load not found', 'Carla cannot hand out an open load (a dispatcher takes it)');
 select pg_temp.logout();
 
 select pg_temp.login('10000000-0000-4000-8000-000000000003'); -- Luis
@@ -129,6 +152,7 @@ select pg_temp.login('20000000-0000-4000-8000-000000000001'); -- Org B owner
 select is((select count(*)::int from public.loads where organization_id = 'a0000000-0000-4000-8000-000000000001'), 0, 'Org B sees no Org A loads');
 select throws_ok($$ select public.set_load_dispatcher((select luis_load from ids), '20000000-0000-4000-8000-000000000001') $$,
   '42501', 'Load not found', 'Org B cannot touch an Org A load');
+select throws_ok($$ select public.claim_load((select free_load from ids)) $$, '42501', 'Load not found', 'Org B cannot take an Org A open load');
 select is((select count(*)::int from public.assignment_candidates('a0000000-0000-4000-8000-000000000001', (select truck_105 from ids), '{}')), 0,
   'Org B gets nothing from the Org A overlap check');
 select ok((select count(*) from public.loads) > 0, 'Org B still sees its own loads');

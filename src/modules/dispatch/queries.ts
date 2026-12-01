@@ -267,7 +267,7 @@ export async function boardData(organizationId: string, fromIso: string, toIso: 
   }
   const loadIds = [...new Set((stopsInRange.data ?? []).map((s) => s.load_id))];
 
-  const [trucks, drivers, loads, unassigned] = await Promise.all([
+  const [trucks, drivers, loads, unassigned, open] = await Promise.all([
     supabase.from("trucks").select("id, unit_number, status").eq("organization_id", organizationId)
       .is("archived_at", null).neq("status", "sold"),
     supabase.from("drivers").select("first_name, last_name, default_truck_id").eq("organization_id", organizationId)
@@ -278,9 +278,14 @@ export async function boardData(organizationId: string, fromIso: string, toIso: 
       : Promise.resolve({ data: [], error: null }),
     supabase.from("loads").select(LIST_SELECT).eq("organization_id", organizationId)
       .in("status", ["planned", "dispatched", "at_pickup", "in_transit"]).is("truck_id", null)
+      .not("dispatcher_id", "is", null)
+      .order("created_at", { ascending: false }).limit(100),
+    // Open loads (0011e): no dispatcher yet; every dispatcher sees them and can take one.
+    supabase.from("loads").select(LIST_SELECT).eq("organization_id", organizationId)
+      .in("status", ["planned", "dispatched", "at_pickup", "in_transit"]).is("dispatcher_id", null)
       .order("created_at", { ascending: false }).limit(100),
   ]);
-  for (const r of [trucks, drivers, loads, unassigned]) {
+  for (const r of [trucks, drivers, loads, unassigned, open]) {
     if (r.error) {
       console.error("boardData failed", { error: r.error });
       throw new Error("Could not load the dispatch board.");
@@ -299,6 +304,7 @@ export async function boardData(organizationId: string, fromIso: string, toIso: 
       .map((t): BoardTruck => ({ ...t, drivers: driversByTruck.get(t.id) ?? [] })),
     loads: ((loads.data ?? []) as unknown as LoadListItem[]).map(sortChildren),
     unassigned: ((unassigned.data ?? []) as unknown as LoadListItem[]).map(sortChildren),
+    open: ((open.data ?? []) as unknown as LoadListItem[]).map(sortChildren),
   };
 }
 

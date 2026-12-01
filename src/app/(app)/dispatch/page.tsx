@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
-import { searchTerm } from "@/lib/text-search";
 import { Suspense } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +7,9 @@ import { requirePermission } from "@/lib/auth";
 import { formatCalendarDate, todayIn } from "@/lib/dates";
 import { formatCents } from "@/lib/money";
 import { formatInZone, zonedLocalToUtc } from "@/lib/zoned-time";
-import { addDays, boardDays, boardStart, filterBoard } from "@/modules/dispatch/board";
+import { matchesTerm, searchTerm } from "@/lib/text-search";
+import { addDays, boardDays, boardStart, filterBoard, loadSearchFields } from "@/modules/dispatch/board";
+import { ClaimLoadButton } from "@/modules/dispatch-teams/components/team-forms";
 import { loadRevenueCents } from "@/modules/dispatch/calculations";
 import { AssignForm } from "@/modules/dispatch/components/assign-form";
 import { DispatchBoard } from "@/modules/dispatch/components/board";
@@ -44,6 +45,8 @@ async function Board({ searchParams }: Pick<PageProps<"/dispatch">, "searchParam
     editable ? loadFormOptions(active.organizationId) : Promise.resolve(null),
   ]);
   const data = filterBoard(all, term);
+  const open = term ? all.open.filter((l) => matchesTerm(loadSearchFields(l), term)) : all.open;
+  const seesAll = active.permissions.has("dispatch.see_all");
 
   return (
     <div className="grid gap-5">
@@ -72,6 +75,50 @@ async function Board({ searchParams }: Pick<PageProps<"/dispatch">, "searchParam
         <Button type="submit" size="sm" variant="outline">Go</Button>
         {term && <Link href={start !== today ? `/dispatch?start=${start}` : "/dispatch"} className="text-muted-foreground hover:underline">Clear</Link>}
       </form>
+
+      <Card data-testid="open-loads">
+        <CardHeader>
+          <CardTitle>Open loads ({open.length})</CardTitle>
+          <p className="text-sm text-muted-foreground">No dispatcher yet. Every dispatcher sees them; take one to work on it.</p>
+        </CardHeader>
+        <CardContent>
+          {open.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{term ? "No open loads match the search." : "No open loads right now."}</p>
+          ) : (
+            <ul className="grid gap-3 lg:grid-cols-2">
+              {open.map((l) => {
+                const pickup = l.stops.find((s) => s.stop_type === "pickup");
+                const delivery = l.stops.findLast((s) => s.stop_type === "delivery");
+                return (
+                  <li key={l.id} className="grid gap-2 rounded-lg border p-3" data-testid={`open-${l.load_number}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                      <Link href={`/loads/${l.id}`} className="font-semibold hover:underline">Load {l.load_number}</Link>
+                      <span className="flex items-center gap-2">
+                        <span className="tabular-nums">{formatCents(loadRevenueCents(l, l.accessorials))}</span>
+                        <LoadStatusBadge status={l.status} />
+                      </span>
+                    </div>
+                    <div className="text-sm">
+                      <div className="text-muted-foreground">{l.customer?.name}</div>
+                      <div>
+                        {pickup ? `${pickup.city}, ${pickup.state}` : "—"} → {delivery ? `${delivery.city}, ${delivery.state}` : "—"}
+                      </div>
+                      {pickup?.appointment_start && (
+                        <div className="text-xs text-muted-foreground">Pickup {formatInZone(pickup.appointment_start, pickup.timezone)}</div>
+                      )}
+                    </div>
+                    {editable && <ClaimLoadButton loadId={l.id} loadNumber={l.load_number} />}
+                    {seesAll && options && !l.truck_id && (
+                      <AssignForm loadId={l.id} loadNumber={l.load_number} options={options} today={today}
+                        canOverride={canOverrideOverlap(active.permissions)} />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
       <DispatchBoard days={days} today={today} timeZone={tz} trucks={data.trucks} loads={data.loads} />
 

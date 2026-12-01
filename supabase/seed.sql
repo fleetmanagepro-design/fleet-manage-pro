@@ -405,6 +405,25 @@ begin
      p + interval '11 hours', p + interval '13 hours');
 end $$;
 
+-- An open load (0011e) the office posted for any dispatcher to take: no dispatcher, no truck yet.
+do $$
+declare
+  v_load uuid;
+  p timestamptz := ((current_date + 4)::timestamp + time '07:00') at time zone 'America/Chicago';
+begin
+  insert into public.loads (organization_id, customer_id, customer_reference, linehaul_cents, fuel_surcharge_cents,
+    loaded_miles, deadhead_miles, commodity, equipment_type)
+  values ('a0000000-0000-4000-8000-000000000001', (select id from public.customers where name = 'Riverbend Foods'),
+    'OPEN-4471', 212000, 0, 610, 45, 'Canned goods', 'dry_van')
+  returning id into v_load;
+  insert into public.load_stops (organization_id, load_id, sequence, stop_type, facility_name, city, state, timezone,
+    appointment_start, appointment_end)
+  values
+    ('a0000000-0000-4000-8000-000000000001', v_load, 1, 'pickup', 'Riverbend Cannery', 'Rockford', 'IL', 'America/Chicago', p, p + interval '2 hours'),
+    ('a0000000-0000-4000-8000-000000000001', v_load, 2, 'delivery', 'Twin Cities Grocers DC', 'Saint Paul', 'MN', 'America/Chicago',
+     p + interval '12 hours', p + interval '14 hours');
+end $$;
+
 -- ---------------------------------------------------------------------------
 -- Driver pay (0004c): deductions, driver extras, broker bonus/penalty on loads
 -- ---------------------------------------------------------------------------
@@ -521,8 +540,14 @@ begin
   end loop;
 end $$;
 
--- Dispatch (0011d): loads got their first driver's dispatcher as drivers were put on them. The loads nobody is on
--- yet were made by Luis; the owner-operator on 112 (no dispatcher) keeps his loads visible only to those who see all.
+-- Dispatch (0011d/0011e): each load belongs to its first driver's dispatcher; the loads nobody is on yet were made by
+-- Luis, except OPEN-4471, posted for any dispatcher to take. The owner-operator on 112 has no dispatcher, so his loads are
+-- open too (all finished).
+update public.loads l set dispatcher_id = d.dispatcher_id
+from public.load_drivers ld
+join public.drivers d on d.id = ld.driver_id
+where ld.load_id = l.id and ld.is_primary and l.organization_id = 'a0000000-0000-4000-8000-000000000001';
 update public.loads l set dispatcher_id = '10000000-0000-4000-8000-000000000003'
 where l.organization_id = 'a0000000-0000-4000-8000-000000000001' and l.dispatcher_id is null
+  and l.customer_reference is distinct from 'OPEN-4471'
   and not exists (select 1 from public.load_drivers ld where ld.load_id = l.id);

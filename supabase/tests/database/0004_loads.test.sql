@@ -41,7 +41,7 @@ select throws_ok($$ select * from public.loads $$, '42501', null, 'anon cannot r
 select pg_temp.logout();
 
 select pg_temp.login('10000000-0000-4000-8000-000000000006'); -- A viewer
-select is((select count(*)::int from public.loads), 65, 'Org A member sees only Org A loads');
+select is((select count(*)::int from public.loads), 66, 'Org A member sees only Org A loads');
 select is((select count(*)::int from public.load_stops where organization_id = 'b0000000-0000-4000-8000-000000000001'), 0,
   'Org A cannot read Org B stops');
 select is((select count(*)::int from public.load_events where organization_id = 'b0000000-0000-4000-8000-000000000001'), 0,
@@ -86,7 +86,7 @@ insert into new_load select public.save_load(
   jsonb_build_object('organization_id', 'a0000000-0000-4000-8000-000000000001', 'customer_id', (select a_customer from ids),
     'truck_id', (select a_truck from ids), 'linehaul_cents', 138000, 'loaded_miles', 355),
   pg_temp.stops(), array[(select a_driver from ids)]);
-select is((select load_number from public.loads where id = (select id from new_load)), '1066', 'load number assigned automatically');
+select is((select load_number from public.loads where id = (select id from new_load)), '1067', 'load number assigned automatically');
 select is((select count(*)::int from public.load_stops where load_id = (select id from new_load)), 2, 'stops saved');
 select is((select count(*)::int from public.load_drivers where load_id = (select id from new_load) and is_primary), 1, 'primary driver saved');
 select is((select to_status::text from public.load_events where load_id = (select id from new_load)), 'planned', 'creation is in the history');
@@ -104,7 +104,7 @@ select lives_ok($$ select public.save_load(
   'a load number sent by the caller is ignored');
 select is((select count(*)::int from public.loads where load_number = 'LK-77'), 0, 'no hand-typed load number');
 select is((select reference_number from public.load_stops s join public.loads l on l.id = s.load_id
-           where l.load_number = '1067' and s.sequence = 1), 'PU-55821', 'the pickup number is saved on the stop');
+           where l.load_number = '1068' and s.sequence = 1), 'PU-55821', 'the pickup number is saved on the stop');
 select throws_ok($$ update public.loads set load_number = 'X-1' where id = (select id from new_load) $$,
   '42501', null, 'users cannot change a load number');
 select throws_ok($$ select public.save_load(
@@ -127,7 +127,7 @@ select throws_ok($$ select public.save_load(
 -- =============================================================================
 -- Status changes
 -- =============================================================================
-select throws_ok($$ select public.change_load_status((select id from public.loads where load_number = '1067'), 'dispatched') $$,
+select throws_ok($$ select public.change_load_status((select id from public.loads where load_number = '1068'), 'dispatched') $$,
   'P0001', 'Assign a truck and a driver and add a pickup and a delivery first', 'dispatching needs truck, driver, pickup and delivery');
 select lives_ok($$ select public.change_load_status((select id from new_load), 'dispatched') $$, 'dispatch a ready load');
 select lives_ok($$ select public.change_load_status((select id from new_load), 'in_transit') $$, 'skip forward to in transit');

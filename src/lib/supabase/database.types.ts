@@ -1038,8 +1038,14 @@ isOneToOne: false
 "can_view_documents":
 { Args: { "p_entity": string,"p_org": string }; Returns: boolean
                            },
+"can_work_load":
+{ Args: { "p_load": string }; Returns: boolean
+                           },
 "change_load_status":
 { Args: { "p_deadhead_miles"?: number,"p_delivered_at"?: string,"p_load": string,"p_loaded_miles"?: number,"p_reason"?: string,"p_to": Database["public"]['Enums']["load_status"] }; Returns: undefined
+                           },
+"claim_load":
+{ Args: { "p_load": string }; Returns: undefined
                            },
 "close_work_order":
 { Args: { "p_closed_on": string,"p_downtime_days"?: number,"p_odometer"?: number,"p_work_order": string }; Returns: undefined
