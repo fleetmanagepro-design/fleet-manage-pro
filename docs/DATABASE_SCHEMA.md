@@ -169,7 +169,7 @@ A truck's drivers are `drivers.default_truck_id = trucks.id` (no `trucks.default
 ### Dispatch teams (`0011a_dispatch_teams`, PRODUCT_SPEC.md §4.4a)
 **dispatch_teams**: id, organization_id, name (unique per org), leader_id (a member; set null when removed)
 **dispatch_team_members**: organization_id, user_id (primary key: one team per dispatcher), team_id
-— every member reads them; `dispatch.teams` writes. Visibility helpers (security definer): `covers_dispatcher(org, user)`
+— every member reads them; `dispatch.teams` writes; a team's leader adds and removes its dispatchers (0011b, `leads_team`). Visibility helpers (security definer): `covers_dispatcher(org, user)`
 (yourself, or a dispatcher on a team you lead), `can_see_dispatcher`, `can_see_driver`, `can_see_truck` (through drivers
 whose default truck it is), `can_see_work_order`, `can_see_document_entity`, `can_move_driver(org, from, to)`; RPC
 `set_driver_dispatcher(driver, dispatcher)`. Policies on drivers, trucks, readings, work orders and lines, PM schedules,
@@ -320,4 +320,5 @@ One user per role in Lakeside; one owner in Prairie Haul. Lakeside also has a se
 8. `0008_documents_alerts` — documents, links, alerts, import jobs, storage policies
 9. `0009_reporting` — views and functions
 11a. `0011a_dispatch_teams` — dispatch teams, a driver's dispatcher, visibility per dispatcher ✅
-11b. `0011b_load_dispatcher` — a load's dispatcher, visibility of loads
+11b. `0011b_leaders_manage_team` — team leaders take and release dispatchers ✅
+11c. `0011c_load_dispatcher` — a load's dispatcher, visibility of loads

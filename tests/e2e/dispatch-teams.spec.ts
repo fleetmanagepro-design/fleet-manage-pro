@@ -4,6 +4,9 @@ import { signInAs } from "./support/auth";
 // Dispatch visibility (PRODUCT_SPEC.md §4.4a, 0011a). Seed: Priya (dispatch2@) has the Reed team on truck 105, Susan Coleman
 // on 112 has no dispatcher, Luis (dispatch@) has everyone else; Carla (teamlead@) leads Team North = Luis + Priya.
 
+// These tests change who is on which team, so they run one after another.
+test.describe.configure({ mode: "serial" });
+
 const shown = (page: Page) => page.locator("main").filter({ visible: true });
 
 async function as(browser: Browser, email: string): Promise<Page> {
@@ -98,8 +101,8 @@ test("owners and admins manage dispatch teams", async ({ page }) => {
 
   await team.getByLabel(`Dispatcher to add to ${name}`).selectOption({ label: "Grace Holloway" });
   await team.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(team.getByTestId("team-member")).toHaveText(["Grace HollowayRemove"]);
-  await team.getByRole("button", { name: "Remove Grace Holloway from the team" }).click();
+  await expect(team.getByTestId("team-member")).toHaveText(["Grace HollowayRelease"]);
+  await team.getByRole("button", { name: "Release Grace Holloway from the team" }).click();
   await expect(team.getByTestId("team-member")).toHaveCount(0);
 
   page.once("dialog", (d) => d.accept());
@@ -107,9 +110,51 @@ test("owners and admins manage dispatch teams", async ({ page }) => {
   await expect(shown(page).getByTestId(`team-${name}`)).toHaveCount(0);
 });
 
-test("dispatchers don't see the teams screen", async ({ page }) => {
-  await signInAs(page, "teamlead@lakesidefreight.test");
+test("a plain dispatcher doesn't see the teams screen", async ({ page }) => {
+  await signInAs(page, "dispatch@lakesidefreight.test");
   await expect(page.getByRole("link", { name: "Dispatch teams" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "My team" })).toHaveCount(0);
   await page.goto("/settings/dispatch-teams");
   await expect(page.getByText("This page could not be found.")).toBeVisible();
+});
+
+test("a dispatcher on a team can't be taken by another leader until released", async ({ browser }) => {
+  const south = `E2E south ${Date.now().toString().slice(-6)}`;
+  const admin = await as(browser, "admin@lakesidefreight.test");
+  await admin.goto("/settings/dispatch-teams");
+  const create = shown(admin).getByRole("form", { name: "New team" });
+  await create.getByLabel("Team name").fill(south);
+  await create.getByLabel("Leader").selectOption({ label: "Victor Salas" });
+  await create.getByRole("button", { name: "Create team" }).click();
+  await expect(shown(admin).getByTestId(`team-${south}`)).toBeVisible();
+
+  // Victor leads the new team: Priya is on Team North, so he can't pick her.
+  const victor = await as(browser, "fleetmanager@lakesidefreight.test");
+  await victor.getByRole("link", { name: "My team" }).click();
+  await expect(shown(victor).getByRole("heading", { name: "My team" })).toBeVisible();
+  const add = shown(victor).getByLabel(`Dispatcher to add to ${south}`);
+  await expect(add.getByRole("option", { name: "Priya Nair" })).toHaveCount(0);
+  await expect(shown(victor).getByRole("form", { name: "New team" })).toHaveCount(0);
+
+  // Carla releases her; now Victor can take her.
+  const carla = await as(browser, "teamlead@lakesidefreight.test");
+  await carla.getByRole("link", { name: "My team" }).click();
+  const north = shown(carla).getByTestId("team-Team North");
+  await north.getByRole("button", { name: "Release Priya Nair from the team" }).click();
+  await expect(north.getByTestId("team-member")).toHaveCount(1);
+
+  await victor.reload();
+  await shown(victor).getByLabel(`Dispatcher to add to ${south}`).selectOption({ label: "Priya Nair" });
+  await shown(victor).getByRole("button", { name: "Add", exact: true }).click();
+  await expect(shown(victor).getByTestId(`team-${south}`).getByTestId("team-member")).toHaveText(["Priya NairRelease"]);
+
+  // Back as seeded: the admin deletes the team (Priya is free again) and Carla takes her back.
+  await admin.reload();
+  admin.once("dialog", (d) => d.accept());
+  await shown(admin).getByTestId(`team-${south}`).getByRole("button", { name: "Delete team" }).click();
+  await expect(shown(admin).getByTestId(`team-${south}`)).toHaveCount(0);
+  await carla.reload();
+  await shown(carla).getByLabel("Dispatcher to add to Team North").selectOption({ label: "Priya Nair" });
+  await shown(carla).getByRole("button", { name: "Add", exact: true }).click();
+  await expect(shown(carla).getByTestId("team-Team North").getByTestId("team-member")).toHaveCount(2);
 });

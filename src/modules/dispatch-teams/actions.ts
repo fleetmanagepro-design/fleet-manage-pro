@@ -25,7 +25,7 @@ function dbError(action: string, error: PostgrestError, formData?: FormData): Ac
   if (error.code === "42501") return errorState(NO_PERMISSION, formData);
   if (error.code === "23505") {
     const message = error.message.includes("dispatch_team_members")
-      ? "That dispatcher is already on a team."
+      ? "That dispatcher is on another team. Its leader (or an owner or admin) must release them first."
       : "A team with that name already exists.";
     return { status: "error", message, values: formData ? formValues(formData) : undefined };
   }
@@ -77,8 +77,9 @@ export async function deleteTeam(_prev: ActionState, formData: FormData): Promis
   return { status: "success", message: "Team deleted. Its dispatchers keep their drivers." };
 }
 
+/** Owners and admins add to any team; a team leader takes free members into their own team (checked by RLS). */
 export async function addTeamMember(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const ctx = await authorizeAction("dispatch.teams");
+  const ctx = await authorizeAction();
   if (!ctx) return errorState(NO_PERMISSION, formData);
   const parsed = teamMemberSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return validationError(parsed.error, formData);
@@ -91,8 +92,9 @@ export async function addTeamMember(_prev: ActionState, formData: FormData): Pro
   return { status: "success", message: "Dispatcher added." };
 }
 
+/** Release a dispatcher from their team: owners, admins, or that team's leader (checked by RLS). */
 export async function removeTeamMember(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const ctx = await authorizeAction("dispatch.teams");
+  const ctx = await authorizeAction();
   if (!ctx) return errorState(NO_PERMISSION);
   const parsed = removeTeamMemberSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return errorState(UNEXPECTED);

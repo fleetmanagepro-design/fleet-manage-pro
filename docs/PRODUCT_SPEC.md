@@ -260,6 +260,9 @@ Fields: name, type (broker / shipper / both), MC number, contact(s), billing ema
 - **Dispatch teams**: a team has a name, a leader and dispatchers; a dispatcher is on one team at most. The leader sees
   the drivers and trucks of every dispatcher on the team and can move drivers between them (and to themselves).
   A team leader is simply a member set as a team's leader; there is no separate role.
+- **Taking and releasing dispatchers** (decision of 12/01/2026): a team leader takes dispatchers who are on no team into
+  their own team and releases them ("My team"). A dispatcher on a team can't be taken by another leader until their
+  leader (or an owner/admin) releases them. Leaders can't rename, delete or re-lead teams.
 - **Who sees everything**: the permission "See all drivers, trucks and loads". Every built-in role has it except
   Dispatcher. Existing custom roles kept it when it was introduced.
 - **Who manages teams**: owners and admins ("Manage dispatch teams"): create, rename and delete teams, choose leaders
