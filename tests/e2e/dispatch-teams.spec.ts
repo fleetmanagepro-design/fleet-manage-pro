@@ -159,13 +159,14 @@ test("a dispatcher on a team can't be taken by another leader until released", a
   await expect(shown(carla).getByTestId("team-Team North").getByTestId("team-member")).toHaveCount(2);
 });
 
-// Loads (0011d): seed load 1004 is on truck 105 (Priya), 1011 on 112 (no dispatcher), 1010 on 111 (Luis).
+// Loads (0011d): seed load 1004 is on truck 105 (Priya), 1011 on 112 (open), 1010 on 111 (Luis).
 test("a dispatcher sees only their own loads; the team leader hands one over", async ({ browser }) => {
   const luis = await as(browser, "dispatch@lakesidefreight.test");
   await luis.goto("/loads");
   await expect(shown(luis).getByTestId("load-1010")).toContainText("Luis Ortega");
   await expect(shown(luis).getByTestId("load-1004")).toHaveCount(0);
-  await expect(shown(luis).getByTestId("load-1011")).toHaveCount(0);
+  // 1011's driver has no dispatcher, so the load is open (0011e): everyone sees it.
+  await expect(shown(luis).getByTestId("load-1011")).toContainText("Open");
   await expect(shown(luis).getByLabel("Filter by dispatcher")).toHaveCount(0);
 
   const carla = await as(browser, "teamlead@lakesidefreight.test");
@@ -188,4 +189,38 @@ test("a dispatcher sees only their own loads; the team leader hands one over", a
   await shown(carla).getByRole("form", { name: "Load dispatcher" }).getByLabel("Dispatcher").selectOption({ label: "Priya Nair" });
   await shown(carla).getByRole("form", { name: "Load dispatcher" }).getByRole("button", { name: "Save" }).click();
   await expect(shown(carla).getByRole("form", { name: "Load dispatcher" }).getByText("Dispatcher saved.")).toBeVisible();
+});
+
+// Open loads (0011e): seed load 1066 has no dispatcher. Every dispatcher sees it on the board; the first to take it wins.
+test("an open load is on the board for every dispatcher until one takes it", async ({ browser }) => {
+  const luis = await as(browser, "dispatch@lakesidefreight.test");
+  const priya = await as(browser, "dispatch2@lakesidefreight.test");
+  for (const page of [luis, priya]) {
+    await page.goto("/dispatch");
+    await expect(shown(page).getByTestId("open-1066")).toBeVisible();
+  }
+  // Before taking it, a dispatcher can look but not change it.
+  await priya.goto("/loads?dispatcher=none");
+  await shown(priya).getByTestId("load-1066").getByRole("link", { name: "1066" }).click();
+  await expect(shown(priya).getByTestId("load-dispatcher")).toHaveText("Open — not taken yet");
+  await expect(shown(priya).getByRole("link", { name: "Edit load" })).toHaveCount(0);
+  await priya.goto("/dispatch");
+  await shown(priya).getByTestId("open-1066").getByRole("button", { name: "Take load" }).click();
+  await expect(shown(priya).getByTestId("open-1066")).toHaveCount(0);
+  await expect(shown(priya).getByTestId("unassigned-1066")).toBeVisible();
+
+  await luis.reload();
+  await expect(shown(luis).getByTestId("open-1066")).toHaveCount(0);
+  await expect(shown(luis).getByTestId("unassigned-1066")).toHaveCount(0);
+
+  // Back as seeded: the admin makes it open again.
+  const admin = await as(browser, "admin@lakesidefreight.test");
+  await admin.goto("/loads?dispatcher=10000000-0000-4000-8000-000000000009");
+  await shown(admin).getByTestId("load-1066").getByRole("link", { name: "1066" }).click();
+  await admin.waitForLoadState("networkidle");
+  const form = shown(admin).getByRole("form", { name: "Load dispatcher" });
+  await expect(shown(admin).getByTestId("load-event").last()).toContainText("Taken from open loads");
+  await form.getByLabel("Dispatcher").selectOption({ label: "No dispatcher" });
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByText("Dispatcher saved.")).toBeVisible();
 });

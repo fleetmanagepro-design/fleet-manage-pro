@@ -18,6 +18,8 @@ export const teamMemberSchema = z.object({
 
 export const removeTeamMemberSchema = z.object({ userId: z.uuid() });
 
+export const claimLoadSchema = z.object({ loadId: z.uuid() });
+
 export const loadDispatcherSchema = z.object({
   loadId: z.uuid(),
   dispatcherId: optionalUuid,

@@ -6,6 +6,7 @@ import { type ActionState, errorState, formValues, validationError } from "@/lib
 import { authorizeAction } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
+  claimLoadSchema,
   driverDispatcherSchema,
   loadDispatcherSchema,
   removeTeamMemberSchema,
@@ -146,4 +147,20 @@ export async function setLoadDispatcher(_prev: ActionState, formData: FormData):
   }
   refresh();
   return { status: "success", message: "Dispatcher saved." };
+}
+
+/** Take an open load (no dispatcher yet): it becomes the signed-in member's. First one wins. */
+export async function claimLoad(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("loads.edit");
+  if (!ctx) return errorState(NO_PERMISSION);
+  const parsed = claimLoadSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return errorState(UNEXPECTED);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("claim_load", { p_load: parsed.data.loadId });
+  if (error) {
+    if (error.hint === "load_taken") return errorState("Another dispatcher has already taken this load.");
+    return dbError("claimLoad", error);
+  }
+  refresh();
+  return { status: "success", message: "The load is yours." };
 }

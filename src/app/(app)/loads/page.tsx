@@ -92,7 +92,7 @@ async function Loads({ searchParams }: Pick<PageProps<"/loads">, "searchParams">
         {dispatcherOptions.length > 0 && (
           <NativeSelect name="dispatcher" defaultValue={dispatcherId ?? ""} aria-label="Filter by dispatcher" size="sm" className="min-w-40">
             <NativeSelectOption value="">All dispatchers</NativeSelectOption>
-            {seesAll && <NativeSelectOption value="none">No dispatcher</NativeSelectOption>}
+            <NativeSelectOption value="none">Open (no dispatcher)</NativeSelectOption>
             {dispatcherOptions.map((p) => <NativeSelectOption key={p.userId} value={p.userId}>{p.name}</NativeSelectOption>)}
           </NativeSelect>
         )}
@@ -149,7 +149,7 @@ async function Loads({ searchParams }: Pick<PageProps<"/loads">, "searchParams">
                         {l.drivers.map((d) => d.driver && `${d.driver.first_name} ${d.driver.last_name}`).filter(Boolean).join(" & ") ||
                           <span className="text-muted-foreground">—</span>}
                       </TableCell>
-                      <TableCell>{l.dispatcher_id ? nameOf.get(l.dispatcher_id) ?? "—" : <span className="text-muted-foreground">—</span>}</TableCell>
+                      <TableCell>{l.dispatcher_id ? nameOf.get(l.dispatcher_id) ?? "—" : <span className="text-muted-foreground">Open</span>}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatCents(revenue)}</TableCell>
                       <TableCell className="text-right tabular-nums">{miles ? formatMiles(miles) : "—"}</TableCell>
                       <TableCell className="text-right tabular-nums">{rpm === null ? "—" : formatCents(rpm)}</TableCell>

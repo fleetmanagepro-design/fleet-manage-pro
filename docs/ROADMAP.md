@@ -224,7 +224,10 @@ Status of the MVP build. Updated at the end of every task.
   dispatcher sees only their loads, a team leader the team's, everywhere (list, board, dashboard, search, history).
   "Dispatcher" on the load page (leader/admin can change it, logged in the history), Dispatcher column and filter on the
   loads list. The overlap warning checks all of the company's open loads through `assignment_candidates`.
-- Dispatch visibility is done. Not yet: a dispatcher filter on the dispatch board.
+- `0011e_open_loads` (12/01/2026): loads made by owners/admins are open on the dispatch board for any dispatcher to take
+  ("Take load", first one wins); they no longer take the first driver's dispatcher.
+- Dispatch visibility is done. Not yet: a dispatcher filter on the dispatch board; a dispatcher giving a load back to
+  open loads (only owners/admins can now).
 
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the

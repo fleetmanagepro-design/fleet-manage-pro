@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { initialActionState, type ActionState } from "@/lib/action-state";
 import {
-  addTeamMember, createTeam, deleteTeam, removeTeamMember, setDriverDispatcher, setLoadDispatcher, updateTeam,
+  addTeamMember, claimLoad, createTeam, deleteTeam, removeTeamMember, setDriverDispatcher, setLoadDispatcher, updateTeam,
 } from "../actions";
 import type { PersonRef } from "../scope";
 
@@ -138,6 +138,18 @@ export function LoadDispatcherForm({ loadId, current, people, allowNone }: {
         {people.map((p) => <NativeSelectOption key={p.userId} value={p.userId}>{p.name}</NativeSelectOption>)}
       </NativeSelect>
       <SubmitButton size="sm" variant="outline" pendingLabel="Saving…">Save</SubmitButton>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+/** "Take load" on an open load: the load becomes the signed-in dispatcher's. */
+export function ClaimLoadButton({ loadId, loadNumber }: { loadId: string; loadNumber: string }) {
+  const [state, action] = useActionState(claimLoad, initialActionState);
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-2" aria-label={`Take load ${loadNumber}`}>
+      <input type="hidden" name="loadId" value={loadId} />
+      <SubmitButton size="sm" pendingLabel="Taking…">Take load</SubmitButton>
       <Feedback state={state} />
     </form>
   );

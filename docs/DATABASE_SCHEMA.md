@@ -323,3 +323,4 @@ One user per role in Lakeside; one owner in Prairie Haul. Lakeside also has a se
 11b. `0011b_leaders_manage_team` — team leaders take and release dispatchers ✅
 11c. `0011c_load_event_dispatcher` — load history kind `dispatcher_change` ✅
 11d. `0011d_load_dispatcher` — `loads.dispatcher_id`, load visibility per dispatcher, `set_load_dispatcher`, `assignment_candidates` ✅
+11e. `0011e_open_loads` — loads without a dispatcher are open to every dispatcher (`can_see_load` reads, `can_work_load` writes), `claim_load` ✅

@@ -27,7 +27,7 @@ import { loadPayDay } from "@/modules/drivers/calculations";
 import { canEditLoads } from "@/modules/dispatch/status";
 import { DetailList, NotBuiltYet, PageLoading, SectionCard } from "@/modules/fleet/components/asset-page";
 import { TRAILER_TYPE_LABELS } from "@/modules/fleet/labels";
-import { LoadDispatcherForm } from "@/modules/dispatch-teams/components/team-forms";
+import { ClaimLoadButton, LoadDispatcherForm } from "@/modules/dispatch-teams/components/team-forms";
 import { listPeople, listTeams } from "@/modules/dispatch-teams/queries";
 import { canChangeDispatcher, dispatcherChoices } from "@/modules/dispatch-teams/scope";
 
@@ -48,10 +48,15 @@ async function LoadDetailPage({ params }: Pick<PageProps<"/loads/[id]">, "params
   if (!load) notFound();
   const [teams, people] = await Promise.all([listTeams(active.organizationId), listPeople(active.organizationId)]);
   const canManageTeams = active.permissions.has("dispatch.teams");
-  const dispatcherName = load.dispatcher_id ? people.find((p) => p.userId === load.dispatcher_id)?.name ?? "—" : "None";
+  const dispatcherName = load.dispatcher_id ? people.find((p) => p.userId === load.dispatcher_id)?.name ?? "—" : "Open — not taken yet";
+  const canClaim = !load.dispatcher_id && canEditLoads(active.permissions) && load.status !== "cancelled"
+    && load.status !== "invoiced" && load.status !== "paid";
   const changeDispatcher = canChangeDispatcher({ userId: user.id, canManageTeams, teams, currentDispatcher: load.dispatcher_id });
 
-  const editable = canEditLoads(active.permissions) && load.status !== "invoiced" && load.status !== "paid";
+  const seesAll = active.permissions.has("dispatch.see_all");
+  // An open load (no dispatcher) is changed only by those who see all, or after a dispatcher takes it (0011e).
+  const editable = canEditLoads(active.permissions) && load.status !== "invoiced" && load.status !== "paid"
+    && (seesAll || load.dispatcher_id !== null);
   const revenue = loadRevenueCents(load, load.accessorials);
   const miles = totalMiles(load);
   const rpm = revenuePerMileCents(revenue, miles);
@@ -169,10 +174,15 @@ async function LoadDetailPage({ params }: Pick<PageProps<"/loads/[id]">, "params
           <SectionCard title="Assignment">
             <DetailList
               rows={[
-                ["Dispatcher", changeDispatcher ? (
-                  <LoadDispatcherForm key="d" loadId={load.id} current={load.dispatcher_id} allowNone={canManageTeams}
-                    people={dispatcherChoices({ userId: user.id, canManageTeams, teams, members: people })} />
-                ) : dispatcherName],
+                ["Dispatcher", (
+                  <div key="d" className="grid gap-2">
+                    {changeDispatcher ? (
+                      <LoadDispatcherForm loadId={load.id} current={load.dispatcher_id} allowNone={canManageTeams}
+                        people={dispatcherChoices({ userId: user.id, canManageTeams, teams, members: people })} />
+                    ) : <span data-testid="load-dispatcher">{dispatcherName}</span>}
+                    {canClaim && <ClaimLoadButton loadId={load.id} loadNumber={load.load_number} />}
+                  </div>
+                )],
                 ["Truck", load.truck ? <Link key="t" href={`/trucks/${load.truck.id}`} className="hover:underline">{load.truck.unit_number}</Link> : "Not assigned"],
                 ["Trailer", load.trailer ? <Link key="tr" href={`/trailers/${load.trailer.id}`} className="hover:underline">{load.trailer.unit_number}</Link> : "Not assigned"],
                 ["Driver", drivers.length
@@ -208,7 +218,9 @@ async function History({ load, organizationId, timezone }: { load: LoadDetail; o
           <span className="text-muted-foreground tabular-nums">{formatInZone(e.created_at, timezone)}</span>
           <span>
             {e.kind === "dispatcher_change"
-              ? `Dispatcher: ${e.from_dispatcher_id ? `${who.get(e.from_dispatcher_id) ?? "former member"} → ` : ""}${e.to_dispatcher_id ? who.get(e.to_dispatcher_id) ?? "former member" : "none"}`
+              ? (e.from_dispatcher_id || e.created_by !== e.to_dispatcher_id
+                ? `Dispatcher: ${e.from_dispatcher_id ? `${who.get(e.from_dispatcher_id) ?? "former member"} → ` : ""}${e.to_dispatcher_id ? who.get(e.to_dispatcher_id) ?? "former member" : "none"}`
+                : "Taken from open loads")
               : e.kind === "assignment_override"
               ? "Overlap override"
               : e.from_status
