@@ -213,7 +213,7 @@ Status of the MVP build. Updated at the end of every task.
 - `0011a_dispatch_teams`: dispatch teams with a leader, a dispatcher on every driver, permissions "See all drivers,
   trucks and loads" (everyone but Dispatcher) and "Manage dispatch teams" (owner, admin). RLS limits drivers, trucks and
   everything on them; trailers stay visible.
-- Settings → Dispatch teams; "Dispatcher" on the driver's page (owners/admins: anyone; team leader: within the team);
+- Settings → Members → Dispatch teams (a tab since 12/02/2026; leaders: "My team"); "Dispatcher" on the driver's page (owners/admins: anyone; team leader: within the team);
   Dispatcher column and filter on the drivers list.
 - Seed: dispatch2@ (Priya) and teamlead@ (Carla, Team North).
 - Fix (#42): the migration first failed in production because it tried to edit the Owner role; migrations are now

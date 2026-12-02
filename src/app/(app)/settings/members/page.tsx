@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requirePermission } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { InviteMemberForm } from "@/modules/accounts/components/invite-member-form";
+import { MembersTabs } from "@/modules/accounts/components/members-tabs";
 import Link from "next/link";
 import {
   MemberRolesForm,
@@ -47,6 +48,7 @@ async function Members() {
         <h1 className="text-2xl font-semibold tracking-tight">Members</h1>
         <Link href="/settings/roles" className="text-sm underline-offset-4 hover:underline">Roles and permissions</Link>
       </div>
+      <MembersTabs current="members" permissions={active.permissions} />
 
       <Card>
         <CardHeader>
