@@ -89,7 +89,13 @@ test("the admin gives a driver to a dispatcher, the team leader moves them insid
 test("owners and admins manage dispatch teams", async ({ page }) => {
   const name = `E2E team ${Date.now().toString().slice(-6)}`;
   await signInAs(page, "admin@lakesidefreight.test");
-  await page.goto("/settings/dispatch-teams");
+  // Dispatch teams is a tab of Members (12/02/2026), not a menu item of its own.
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dispatch teams" })).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Members" }).click();
+  await shown(page).getByRole("navigation", { name: "Members sections" }).getByRole("link", { name: "Dispatch teams" }).click();
+  await expect(page).toHaveURL(/\/settings\/members\/teams$/);
+  await page.goto("/settings/dispatch-teams"); // the old address still works
+  await expect(page).toHaveURL(/\/settings\/members\/teams$/);
   await expect(shown(page).getByTestId("team-Team North").getByTestId("team-member")).toHaveCount(2);
 
   const create = shown(page).getByRole("form", { name: "New team" });
@@ -114,14 +120,14 @@ test("a plain dispatcher doesn't see the teams screen", async ({ page }) => {
   await signInAs(page, "dispatch@lakesidefreight.test");
   await expect(page.getByRole("link", { name: "Dispatch teams" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "My team" })).toHaveCount(0);
-  await page.goto("/settings/dispatch-teams");
+  await page.goto("/settings/members/teams");
   await expect(page.getByText("This page could not be found.")).toBeVisible();
 });
 
 test("a dispatcher on a team can't be taken by another leader until released", async ({ browser }) => {
   const south = `E2E south ${Date.now().toString().slice(-6)}`;
   const admin = await as(browser, "admin@lakesidefreight.test");
-  await admin.goto("/settings/dispatch-teams");
+  await admin.goto("/settings/members/teams");
   const create = shown(admin).getByRole("form", { name: "New team" });
   await create.getByLabel("Team name").fill(south);
   await create.getByLabel("Leader").selectOption({ label: "Victor Salas" });

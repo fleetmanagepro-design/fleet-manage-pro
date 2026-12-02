@@ -40,21 +40,26 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
     items: [
       { href: "/settings/members", label: "Members", icon: "members", needs: "members.manage" },
       { href: "/settings/roles", label: "Roles", icon: "roles", needs: "members.manage" },
-      { href: "/settings/dispatch-teams", label: "Dispatch teams", icon: "teams", needs: "dispatch.teams" },
     ],
   },
 ];
 
 export async function AppSidebar() {
   const { user, memberships, active } = await requireOrg();
-  // A team leader (without "Manage dispatch teams") gets "My team" for staffing their own team.
-  const leads = !active.permissions.has("dispatch.teams")
-    && leadsATeam(user.id, await listTeams(active.organizationId));
+  // Dispatch teams live under Members. Someone who manages teams but not members gets "Dispatch teams" on its own;
+  // a team leader (without "Manage dispatch teams") gets "My team" for staffing their own team.
+  const perms = active.permissions;
+  const teamsItem: NavLinkItem | null = perms.has("dispatch.teams")
+    ? (perms.has("members.manage") ? null : { href: "/settings/members/teams", label: "Dispatch teams", icon: "teams" })
+    : leadsATeam(user.id, await listTeams(active.organizationId))
+      ? { href: "/settings/members/teams", label: "My team", icon: "teams" }
+      : null;
   const groups: NavGroup[] = NAV.map((g) => ({
     title: g.title,
-    items: g.items
-      .filter((i) => !i.needs || active.permissions.has(i.needs) || (leads && i.href === "/settings/dispatch-teams"))
-      .map(({ href, label, icon }) => ({ href, label: leads && href === "/settings/dispatch-teams" ? "My team" : label, icon })),
+    items: [
+      ...g.items.filter((i) => !i.needs || perms.has(i.needs)).map(({ href, label, icon }) => ({ href, label, icon })),
+      ...(g.title === "Settings" && teamsItem ? [teamsItem] : []),
+    ],
   })).filter((g) => g.items.length > 0);
 
   return (

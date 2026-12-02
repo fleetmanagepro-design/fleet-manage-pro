@@ -266,7 +266,7 @@ Fields: name, type (broker / shipper / both), MC number, contact(s), billing ema
 - **Who sees everything**: the permission "See all drivers, trucks and loads". Every built-in role has it except
   Dispatcher. Existing custom roles kept it when it was introduced.
 - **Who manages teams**: owners and admins ("Manage dispatch teams"): create, rename and delete teams, choose leaders
-  and dispatchers, and give any driver to any dispatcher (Settings → Dispatch teams; the driver's page).
+  and dispatchers, and give any driver to any dispatcher (Settings → Members → Dispatch teams tab; the driver's page).
 - A driver without a dispatcher, and a truck no visible driver uses, are seen only with "See all". A driver added by
   someone who doesn't see all is theirs. When a member is removed, their drivers are left without a dispatcher.
 - What hangs off a truck or driver follows it: readings, work orders, PM, tires on it, documents, pay. Spare tires and
