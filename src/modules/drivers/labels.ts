@@ -36,3 +36,40 @@ export const PERCENT_BASIS_LABELS: Record<PercentBasis, string> = {
   linehaul_fsc: "linehaul + fuel surcharge",
   total: "total load revenue",
 };
+
+// Driver qualification (0012a, decisions of 12/03/2026)
+export type RouteType = Enums["driver_route_type"];
+export const ROUTE_TYPES = ["otr", "regional", "local"] as const satisfies readonly RouteType[];
+export const ROUTE_TYPE_LABELS: Record<RouteType, string> = { otr: "OTR", regional: "Regional", local: "Local" };
+
+/** CDL endorsement codes as printed on the license. */
+export const ENDORSEMENTS = ["H", "N", "P", "S", "T", "X"] as const;
+export type Endorsement = (typeof ENDORSEMENTS)[number];
+export const ENDORSEMENT_LABELS: Record<Endorsement, string> = {
+  H: "Hazmat",
+  N: "Tank vehicle",
+  P: "Passenger",
+  S: "School bus",
+  T: "Doubles / triples",
+  X: "Tank + hazmat",
+};
+
+/** CDL restriction codes as printed on the license. */
+export const RESTRICTIONS = ["E", "K", "L", "M", "N", "O", "V", "Z"] as const;
+export type Restriction = (typeof RESTRICTIONS)[number];
+export const RESTRICTION_LABELS: Record<Restriction, string> = {
+  E: "No manual transmission",
+  K: "Intrastate only",
+  L: "No air brakes",
+  M: "No Class A passenger vehicle",
+  N: "No Class A or B passenger vehicle",
+  O: "No tractor-trailer",
+  V: "Medical variance",
+  Z: "No full air brakes",
+};
+
+/** "H, T" → "H Hazmat, T Doubles / triples"; nothing → null. */
+export function describeCodes<K extends string>(codes: readonly string[], labels: Record<K, string>): string | null {
+  const known = codes.filter((c): c is K => c in labels);
+  return known.length ? known.map((c) => `${c} – ${labels[c]}`).join(", ") : null;
+}

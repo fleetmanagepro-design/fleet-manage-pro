@@ -49,11 +49,42 @@ function driverColumns(d: z.infer<typeof driverSchema>) {
     cdl_class: nullable(d.cdlClass),
     cdl_expires_on: nullable(d.cdlExpiresOn),
     medical_card_expires_on: nullable(d.medicalCardExpiresOn),
+    route_type: nullable(d.routeType),
+    endorsements: d.endorsements,
+    restrictions: d.restrictions,
+    mvr_checked_on: nullable(d.mvrCheckedOn),
+    psp_checked_on: nullable(d.pspCheckedOn),
+    clearinghouse_checked_on: nullable(d.clearinghouseCheckedOn),
+    hazmat_expires_on: nullable(d.hazmatExpiresOn),
+    twic_expires_on: nullable(d.twicExpiresOn),
+    passport_expires_on: nullable(d.passportExpiresOn),
     default_truck_id: nullable(d.defaultTruckId),
     default_trailer_id: nullable(d.defaultTrailerId),
     emergency_contact_name: nullable(d.emergencyContactName),
     emergency_contact_phone: nullable(d.emergencyContactPhone),
     notes: nullable(d.notes),
+  };
+}
+
+/** The driver form as data: checkbox groups (endorsements, restrictions) come as lists. */
+function driverInput(formData: FormData) {
+  return {
+    ...Object.fromEntries(formData),
+    endorsements: formData.getAll("endorsements"),
+    restrictions: formData.getAll("restrictions"),
+  };
+}
+
+/** A failed driver form keeps every ticked box (form values otherwise keep one value per name). */
+function driverValidationError(error: z.ZodError, formData: FormData): ActionState {
+  const state = validationError(error, formData);
+  return {
+    ...state,
+    values: {
+      ...state.values,
+      endorsements: formData.getAll("endorsements").join(","),
+      restrictions: formData.getAll("restrictions").join(","),
+    },
   };
 }
 
@@ -70,8 +101,8 @@ function driverDbError(action: string, error: PostgrestError, formData: FormData
 export async function createDriver(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const ctx = await authorizeAction("drivers.edit");
   if (!ctx) return errorState(NO_PERMISSION);
-  const parsed = driverSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return validationError(parsed.error, formData);
+  const parsed = driverSchema.safeParse(driverInput(formData));
+  if (!parsed.success) return driverValidationError(parsed.error, formData);
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -89,8 +120,8 @@ export async function updateDriver(_prev: ActionState, formData: FormData): Prom
   if (!ctx) return errorState(NO_PERMISSION);
   const id = z.uuid().safeParse(formData.get("id"));
   if (!id.success) return errorState(UNEXPECTED);
-  const parsed = driverSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return validationError(parsed.error, formData);
+  const parsed = driverSchema.safeParse(driverInput(formData));
+  if (!parsed.success) return driverValidationError(parsed.error, formData);
 
   const supabase = await createClient();
   const { data, error } = await supabase

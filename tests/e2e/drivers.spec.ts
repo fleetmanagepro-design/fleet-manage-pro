@@ -16,7 +16,7 @@ test("accounting adds a driver with a default truck and pay rules", async ({ pag
   await expect(page.getByText("Choose the state that issued the CDL")).toBeVisible();
 
   await page.getByLabel("CDL state").selectOption("IN");
-  await page.getByLabel("Class").selectOption("A");
+  await page.getByLabel("Class", { exact: true }).selectOption("A");
   await page.getByLabel("CDL expires").fill(inDays(45));
   await page.getByLabel("Medical card expires").fill(inDays(400));
   await page.getByLabel("Default truck").selectOption({ label: "110" });
@@ -86,4 +86,39 @@ test("owner sees current and upcoming pay for a driver with a raise scheduled", 
   await expect(page.getByText("$0.58/mi on loaded miles")).toBeVisible();
   await expect(page.getByText("$0.60/mi on loaded miles")).toBeVisible();
   await expect(page.getByText("Annual raise")).toBeVisible();
+});
+
+// Qualification file (0012a, decisions of 12/03/2026)
+test("the qualification file: driving, endorsements, restrictions and the yearly checks", async ({ page }) => {
+  const last = `Qual${Date.now().toString().slice(-6)}`;
+  await signInAs(page, "accounting@lakesidefreight.test");
+  await page.goto("/drivers/new");
+  await page.getByLabel("First name").fill("Rita");
+  await page.getByLabel("Last name").fill(last);
+  await page.getByLabel("Driving").selectOption("regional");
+  await page.getByLabel("CDL expires").fill(inDays(700));
+  await page.getByLabel("Medical card expires").fill(inDays(300));
+  await page.getByRole("checkbox", { name: "H Hazmat" }).check();
+  await page.getByRole("checkbox", { name: "T Doubles / triples" }).check();
+  await page.getByRole("checkbox", { name: "L No air brakes" }).check();
+  await page.getByLabel("Last MVR").fill(inDays(-400));
+  await page.getByLabel("Last Clearinghouse query").fill(inDays(-340));
+  await page.getByLabel("PSP report").fill(inDays(30));
+  await page.getByRole("button", { name: "Add driver" }).click();
+  // A check can't be in the future; the ticked boxes survive the error.
+  await expect(page.getByText("This date can't be in the future")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "H Hazmat" })).toBeChecked();
+  await page.getByLabel("PSP report").fill(inDays(-5));
+  await page.getByRole("button", { name: "Add driver" }).click();
+
+  await expect(page.getByRole("heading", { name: new RegExp(`Rita ${last}`) })).toBeVisible();
+  await expect(page.getByText("Company driver · Regional")).toBeVisible();
+  await expect(page.getByText("H – Hazmat, T – Doubles / triples")).toBeVisible();
+  await expect(page.getByText("L – No air brakes")).toBeVisible();
+  // The MVR is a year old: expired. Clearinghouse is due within 30 days. Hazmat has no expiry entered yet.
+  await expect(page.getByTestId("compliance-mvr")).toContainText("Expired");
+  await expect(page.getByTestId("compliance-clearinghouse")).toContainText("Due in");
+  await expect(page.getByTestId("compliance-hazmat")).toBeVisible();
+  // Only an expired CDL or medical card blocks dispatching.
+  await expect(page.getByText("Can't be dispatched until renewed")).toHaveCount(0);
 });

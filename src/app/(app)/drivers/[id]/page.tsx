@@ -19,7 +19,11 @@ import {
   PayRuleForm,
 } from "@/modules/drivers/components/pay-rule-controls";
 import { DriverStatusBadge } from "@/modules/drivers/components/status-badge";
-import { DRIVER_TYPE_LABELS } from "@/modules/drivers/labels";
+import {
+  DRIVER_TYPE_LABELS, ENDORSEMENT_LABELS, RESTRICTION_LABELS, ROUTE_TYPE_LABELS, describeCodes,
+} from "@/modules/drivers/labels";
+import { listDocuments } from "@/modules/documents/queries";
+import { DOC_TYPE_LABELS } from "@/modules/documents/rules";
 import { describeExtras, describePayRule, isRuleLocked, ruleInEffect } from "@/modules/drivers/pay-rules";
 import { canEditDrivers, canViewPay } from "@/modules/drivers/permissions";
 import { getDriver, listDeductions, listPayRules } from "@/modules/drivers/queries";
@@ -47,7 +51,11 @@ async function DriverDetail({ params }: Pick<PageProps<"/drivers/[id]">, "params
   const driver = id.success ? await getDriver(active.organizationId, id.data) : null;
   if (!driver) notFound();
   const today = todayIn(active.timezone);
-  const compliance = driverCompliance(driver, today);
+  // Driver documents with an expiry date count toward compliance (decision of 12/03/2026).
+  const documents = (await listDocuments(active.organizationId, "driver", driver.id))
+    .filter((d) => d.expires_on && !d.archived_at)
+    .map((d) => ({ id: d.id, label: DOC_TYPE_LABELS[d.doc_type] ?? d.doc_type, expires_on: d.expires_on! }));
+  const compliance = driverCompliance(driver, today, documents);
   const archived = !!driver.archived_at;
   const name = `${driver.first_name} ${driver.last_name}`;
   const editable = canEditDrivers(active.permissions);
@@ -66,7 +74,9 @@ async function DriverDetail({ params }: Pick<PageProps<"/drivers/[id]">, "params
             {name}
             <DriverStatusBadge status={driver.status} archived={archived} />
           </h1>
-          <p className="text-sm text-muted-foreground">{DRIVER_TYPE_LABELS[driver.driver_type]}</p>
+          <p className="text-sm text-muted-foreground">
+            {DRIVER_TYPE_LABELS[driver.driver_type]}{driver.route_type ? ` · ${ROUTE_TYPE_LABELS[driver.route_type]}` : ""}
+          </p>
         </div>
         {editable && (
           <div className="flex items-start gap-2">
@@ -87,7 +97,13 @@ async function DriverDetail({ params }: Pick<PageProps<"/drivers/[id]">, "params
               ["Phone", driver.phone],
               ["Email", driver.email],
               ["Hire date", driver.hire_date ? formatCalendarDate(driver.hire_date) : null],
+              ["Driving", driver.route_type ? ROUTE_TYPE_LABELS[driver.route_type] : null],
               ["CDL", driver.cdl_number ? `${driver.cdl_number} (${driver.cdl_state}${driver.cdl_class ? `, class ${driver.cdl_class}` : ""})` : null],
+              ["Endorsements", describeCodes(driver.endorsements, ENDORSEMENT_LABELS)],
+              ["Restrictions", describeCodes(driver.restrictions, RESTRICTION_LABELS)],
+              ["Last MVR", driver.mvr_checked_on ? formatCalendarDate(driver.mvr_checked_on) : null],
+              ["Last Clearinghouse query", driver.clearinghouse_checked_on ? formatCalendarDate(driver.clearinghouse_checked_on) : null],
+              ["PSP report", driver.psp_checked_on ? formatCalendarDate(driver.psp_checked_on) : null],
               ["Default truck", driver.default_truck ? (
                 <Link key="truck" href={`/trucks/${driver.default_truck.id}`} className="hover:underline">
                   {driver.default_truck.unit_number}

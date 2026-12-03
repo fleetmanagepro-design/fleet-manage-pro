@@ -137,7 +137,8 @@ export async function expiringItems(organizationId: string, today: string, seeDr
     supabase.from("trailers").select("id, unit_number, registration_expires_on, annual_inspection_on, annual_inspection_valid_months")
       .eq("organization_id", organizationId).is("archived_at", null).neq("status", "sold"),
     seeDrivers
-      ? supabase.from("drivers").select("id, first_name, last_name, cdl_expires_on, medical_card_expires_on")
+      ? supabase.from("drivers")
+        .select("id, first_name, last_name, cdl_expires_on, medical_card_expires_on, mvr_checked_on, clearinghouse_checked_on, endorsements, hazmat_expires_on, twic_expires_on, passport_expires_on")
         .eq("organization_id", organizationId).is("archived_at", null).eq("status", "active")
       : Promise.resolve({ data: [], error: null }),
     supabase.from("documents").select("id, entity_type, driver_id, truck_id, trailer_id, doc_type, file_name, expires_on")
