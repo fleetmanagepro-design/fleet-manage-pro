@@ -338,6 +338,9 @@ Fields: name, phone, email, type (company driver / owner-operator / team), hire 
 - Hazmat endorsement expiry (tracked for H or X drivers), TWIC card and passport expiry (when entered).
 - Driver documents with an expiry date count toward the driver's compliance too.
 - Only an expired CDL or medical card blocks putting the driver on a load; everything else warns.
+- **DQ checklist** (12/03/2026, 0013a): the driver page lists the documents every driver should have (application, CDL
+  copy, medical card, MVR, PSP report, Clearinghouse query, pre-employment drug test, road test certificate, previous
+  employer verification), each "Missing" or "On file" with an Upload button that uploads that type directly.
 
 **AC**: CDL and medical card expiry produce alerts at 60 and 30 days and on expiry; assigning an expired driver to a load shows a blocking warning.
 

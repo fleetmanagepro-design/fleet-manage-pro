@@ -9,7 +9,7 @@ export const DOCUMENT_ENTITIES = ["driver", "truck", "trailer", "work_order"] as
 export type DocumentEntity = (typeof DOCUMENT_ENTITIES)[number];
 
 export const DOC_TYPES = {
-  driver: ["cdl", "medical_card", "mvr", "drug_test", "application", "other"],
+  driver: ["application", "cdl", "medical_card", "mvr", "psp", "clearinghouse", "drug_test", "road_test", "employment_verification", "other"],
   truck: ["registration", "insurance", "annual_inspection", "lease_title", "permits", "other"],
   trailer: ["registration", "annual_inspection", "lease_title", "other"],
   work_order: ["invoice", "estimate", "photo", "other"],
@@ -19,7 +19,11 @@ export const DOC_TYPE_LABELS: Record<string, string> = {
   cdl: "CDL",
   medical_card: "Medical card",
   mvr: "MVR",
+  psp: "PSP report",
+  clearinghouse: "Clearinghouse query",
   drug_test: "Drug test",
+  road_test: "Road test certificate",
+  employment_verification: "Previous employer verification",
   application: "Application",
   registration: "Registration",
   insurance: "Insurance",
@@ -31,6 +35,22 @@ export const DOC_TYPE_LABELS: Record<string, string> = {
   photo: "Photo",
   other: "Other",
 };
+
+/**
+ * The driver qualification file (decision of 12/03/2026, FMCSA DQ file): each driver should have one of each.
+ * The drug test here is the pre-employment test.
+ */
+export const REQUIRED_DRIVER_DOCS = [
+  { type: "application", label: "Application" },
+  { type: "cdl", label: "CDL (copy)" },
+  { type: "medical_card", label: "Medical card" },
+  { type: "mvr", label: "MVR" },
+  { type: "psp", label: "PSP report" },
+  { type: "clearinghouse", label: "Clearinghouse query" },
+  { type: "drug_test", label: "Pre-employment drug test" },
+  { type: "road_test", label: "Road test certificate" },
+  { type: "employment_verification", label: "Previous employer verification" },
+] as const satisfies readonly { type: (typeof DOC_TYPES.driver)[number]; label: string }[];
 
 export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
 export const DOCUMENT_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"] as const;

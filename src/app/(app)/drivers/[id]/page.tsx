@@ -24,6 +24,7 @@ import {
 } from "@/modules/drivers/labels";
 import { listDocuments } from "@/modules/documents/queries";
 import { DOC_TYPE_LABELS } from "@/modules/documents/rules";
+import { DqChecklist } from "@/modules/documents/components/dq-checklist";
 import { describeExtras, describePayRule, isRuleLocked, ruleInEffect } from "@/modules/drivers/pay-rules";
 import { canEditDrivers, canViewPay } from "@/modules/drivers/permissions";
 import { getDriver, listDeductions, listPayRules } from "@/modules/drivers/queries";
@@ -52,7 +53,8 @@ async function DriverDetail({ params }: Pick<PageProps<"/drivers/[id]">, "params
   if (!driver) notFound();
   const today = todayIn(active.timezone);
   // Driver documents with an expiry date count toward compliance (decision of 12/03/2026).
-  const documents = (await listDocuments(active.organizationId, "driver", driver.id))
+  const driverDocs = await listDocuments(active.organizationId, "driver", driver.id);
+  const documents = driverDocs
     .filter((d) => d.expires_on && !d.archived_at)
     .map((d) => ({ id: d.id, label: DOC_TYPE_LABELS[d.doc_type] ?? d.doc_type, expires_on: d.expires_on! }));
   const compliance = driverCompliance(driver, today, documents);
@@ -148,6 +150,11 @@ async function DriverDetail({ params }: Pick<PageProps<"/drivers/[id]">, "params
             </Suspense>
           </SectionCard>
         )}
+
+        <SectionCard title="Qualification file" description="The documents every driver should have on file (FMCSA DQ file).">
+          <DqChecklist organizationId={active.organizationId} permissions={active.permissions} driverId={driver.id}
+            documents={driverDocs} timeZone={active.timezone} today={today} readOnly={archived} />
+        </SectionCard>
 
         <SectionCard title="Documents" description="CDL, medical card, MVR and other files. PDF, JPG or PNG; private to your company.">
           <Suspense fallback={<PageLoading />}>
