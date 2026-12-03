@@ -17,6 +17,7 @@ import {
   PAY_TYPES,
   RESTRICTIONS,
   ROUTE_TYPES,
+  TAX_CLASSIFICATIONS,
 } from "./labels";
 
 const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
@@ -43,6 +44,7 @@ export const driverSchema = z
     phone: optionalText(30),
     email: optionalEmail,
     driverType: z.enum(DRIVER_TYPES, { error: "Choose a driver type" }),
+    taxClassification: z.preprocess(blank, z.enum(TAX_CLASSIFICATIONS).optional()),
     hireDate: optionalCalendarDate,
     status: z.enum(DRIVER_STATUSES, { error: "Choose a status" }),
     cdlNumber: optionalUpperText(30),

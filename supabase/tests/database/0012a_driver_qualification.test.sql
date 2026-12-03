@@ -54,5 +54,24 @@ select is((select count(*)::int from public.drivers where id = (select a_driver 
 select pg_temp.logout();
 select is((select mvr_checked_on from public.drivers where id = (select a_driver from ids)), '2026-06-01'::date, 'unchanged');
 
+-- 0012b: W-2 or 1099
+select has_column('public', 'drivers', 'tax_classification', 'drivers are W-2 or 1099');
+select is((select tax_classification::text from public.drivers where last_name = 'Long'), '1099', 'seed: owner-operators are 1099');
+select throws_ok($$ update public.drivers set tax_classification = 'c2c' where id = (select a_driver from ids) $$,
+  '22P02', null, 'only W-2 or 1099');
+select pg_temp.login('10000000-0000-4000-8000-000000000005'); -- accounting
+select lives_ok($$ update public.drivers set tax_classification = '1099' where id = (select a_driver from ids) $$,
+  'a driver editor sets W-2 / 1099');
+select pg_temp.logout();
+select pg_temp.login('10000000-0000-4000-8000-000000000003'); -- dispatcher
+with u as (update public.drivers set tax_classification = 'w2' where id = (select a_driver from ids) returning 1)
+select is((select count(*)::int from u), 0, 'a dispatcher cannot change it');
+select pg_temp.logout();
+select pg_temp.login('20000000-0000-4000-8000-000000000001'); -- Org B owner
+with u as (update public.drivers set tax_classification = 'w2' where id = (select a_driver from ids) returning 1)
+select is((select count(*)::int from u), 0, 'Org B cannot change it');
+select pg_temp.logout();
+select is((select tax_classification::text from public.drivers where id = (select a_driver from ids)), '1099', 'unchanged by others');
+
 select * from finish();
 rollback;

@@ -222,6 +222,8 @@ from (values (1, 'Gary', 'Olsen'), (2, 'Ruth', 'Lindgren'), (3, 'Dale', 'Becker'
 -- Clearinghouse query on file except: Linda Brooks's MVR is overdue, Robert Hill's Clearinghouse query is due within
 -- 30 days, and Karen Bishop (inactive) has none. James Carter hauls hazmat (H, with the endorsement's expiry).
 update public.drivers set
+  -- 0012b: owner-operators are 1099 contractors, everyone else a W-2 employee.
+  tax_classification = case when driver_type = 'owner_operator' then '1099' else 'w2' end::public.driver_tax_classification,
   route_type = case when last_name in ('Ward', 'Foster') then 'regional' when last_name = 'Price' then 'local'
                     else 'otr' end::public.driver_route_type,
   endorsements = case when last_name = 'Carter' then array['H', 'N', 'T'] when last_name = 'Reed' then array['T']

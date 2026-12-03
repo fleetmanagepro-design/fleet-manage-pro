@@ -9,7 +9,7 @@ import { requirePermission } from "@/lib/auth";
 import { formatCalendarDate, todayIn } from "@/lib/dates";
 import { driverCompliance } from "@/modules/drivers/compliance";
 import { DriverStatusBadge } from "@/modules/drivers/components/status-badge";
-import { DRIVER_STATUSES, DRIVER_STATUS_LABELS, DRIVER_TYPE_LABELS, ROUTE_TYPE_LABELS, type DriverStatus } from "@/modules/drivers/labels";
+import { DRIVER_STATUSES, DRIVER_STATUS_LABELS, DRIVER_TYPE_LABELS, ROUTE_TYPE_LABELS, TAX_CLASSIFICATION_LABELS, type DriverStatus } from "@/modules/drivers/labels";
 import { canEditDrivers } from "@/modules/drivers/permissions";
 import { listDrivers } from "@/modules/drivers/queries";
 import { ListFilters, PageLoading } from "@/modules/fleet/components/asset-page";
@@ -101,7 +101,12 @@ async function Drivers({ searchParams }: Pick<PageProps<"/drivers">, "searchPara
                       </TableCell>
                       <TableCell>
                         {DRIVER_TYPE_LABELS[d.driver_type]}
-                        {d.route_type && <div className="text-xs text-muted-foreground">{ROUTE_TYPE_LABELS[d.route_type]}</div>}
+                        {(d.tax_classification || d.route_type) && (
+                          <div className="text-xs text-muted-foreground">
+                            {[d.tax_classification && TAX_CLASSIFICATION_LABELS[d.tax_classification], d.route_type && ROUTE_TYPE_LABELS[d.route_type]]
+                              .filter(Boolean).join(" · ")}
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell>{d.phone ?? "—"}</TableCell>
                       <TableCell>

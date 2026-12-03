@@ -329,6 +329,8 @@ Fields: name, phone, email, type (company driver / owner-operator / team), hire 
 
 **Qualification file** (decisions of 12/03/2026, 0012a)
 - Driving: OTR, Regional or Local (besides company driver / owner-operator / team).
+- W-2 or 1099 (0012b): a new driver starts as W-2 and follows the type to 1099 for owner-operators until chosen by
+  hand. Existing owner-operators became 1099; other existing drivers are left for the company to set.
 - CDL endorsements (H hazmat, N tank, P passenger, S school bus, T doubles/triples, X tank + hazmat) and restrictions
   (E, K, L, M, N, O, V, Z), as printed on the license.
 - MVR and Clearinghouse limited query: the date of the last one; each is due again 12 months later (49 CFR 391.25,

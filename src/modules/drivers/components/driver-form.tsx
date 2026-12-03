@@ -24,17 +24,23 @@ import {
   RESTRICTION_LABELS,
   ROUTE_TYPES,
   ROUTE_TYPE_LABELS,
+  TAX_CLASSIFICATIONS,
+  TAX_CLASSIFICATION_LABELS,
+  defaultTaxClassification,
+  type DriverType,
 } from "../labels";
 import type { Driver } from "../queries";
 
 type Option = readonly [string, string];
 
-function Select({ id, label, value, options, errors, empty }: {
+function Select({ id, label, value, options, errors, empty, onChange }: {
   id: string; label: string; value?: string; options: readonly Option[]; errors?: string[]; empty?: string;
+  onChange?: React.ChangeEventHandler<HTMLSelectElement>;
 }) {
   return (
     <FormField id={id} label={label} errors={errors}>
-      <NativeSelect id={id} name={id} defaultValue={value ?? ""} className="w-full" aria-invalid={errors ? true : undefined}>
+      <NativeSelect id={id} name={id} defaultValue={value ?? ""} className="w-full" aria-invalid={errors ? true : undefined}
+        onChange={onChange}>
         {empty !== undefined && <NativeSelectOption value="">{empty}</NativeSelectOption>}
         {options.map(([v, l]) => (
           <NativeSelectOption key={v} value={v}>{l}</NativeSelectOption>
@@ -67,6 +73,7 @@ function CodeBoxes({ name, legend, codes, labels, value }: {
 function toForm(d: Driver): Record<string, string> {
   const v = {
     firstName: d.first_name, lastName: d.last_name, phone: d.phone, email: d.email, driverType: d.driver_type,
+    taxClassification: d.tax_classification,
     hireDate: d.hire_date, status: d.status, cdlNumber: d.cdl_number, cdlState: d.cdl_state, cdlClass: d.cdl_class,
     cdlExpiresOn: d.cdl_expires_on, medicalCardExpiresOn: d.medical_card_expires_on,
     routeType: d.route_type, endorsements: d.endorsements.join(","), restrictions: d.restrictions.join(","),
@@ -95,9 +102,20 @@ export function DriverForm({ driver, trucks, trailers }: { driver?: Driver; truc
         <FormField id="phone" label="Phone" type="tel" defaultValue={v.phone} errors={e.phone} />
         <FormField id="email" label="Email" type="email" defaultValue={v.email} errors={e.email} />
       </div>
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-5">
         <Select id="driverType" label="Driver type" value={v.driverType || "company"} errors={e.driverType}
-          options={DRIVER_TYPES.map((t) => [t, DRIVER_TYPE_LABELS[t]] as const)} />
+          options={DRIVER_TYPES.map((t) => [t, DRIVER_TYPE_LABELS[t]] as const)}
+          onChange={(ev) => {
+            // A new driver follows the type (owner-operators are usually 1099) until W-2 / 1099 is picked by hand.
+            const tax = ev.currentTarget.form?.elements.namedItem("taxClassification");
+            if (!driver && tax instanceof HTMLSelectElement && tax.dataset.touched !== "1") {
+              tax.value = defaultTaxClassification(ev.currentTarget.value as DriverType);
+            }
+          }} />
+        <Select id="taxClassification" label="W-2 / 1099" errors={e.taxClassification} empty="—"
+          value={driver ? v.taxClassification : v.taxClassification || defaultTaxClassification((v.driverType || "company") as DriverType)}
+          options={TAX_CLASSIFICATIONS.map((t) => [t, TAX_CLASSIFICATION_LABELS[t]] as const)}
+          onChange={(ev) => { ev.currentTarget.dataset.touched = "1"; }} />
         <Select id="status" label="Status" value={v.status || "active"} errors={e.status}
           options={DRIVER_STATUSES.map((s) => [s, DRIVER_STATUS_LABELS[s]] as const)} />
         <Select id="routeType" label="Driving" value={v.routeType} errors={e.routeType} empty="—"

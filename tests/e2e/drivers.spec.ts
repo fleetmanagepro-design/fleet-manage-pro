@@ -96,6 +96,10 @@ test("the qualification file: driving, endorsements, restrictions and the yearly
   await page.getByLabel("First name").fill("Rita");
   await page.getByLabel("Last name").fill(last);
   await page.getByLabel("Driving").selectOption("regional");
+  // W-2 / 1099 (0012b): a new driver starts as W-2 and follows the type to 1099 for owner-operators.
+  await expect(page.getByLabel("W-2 / 1099")).toHaveValue("w2");
+  await page.getByLabel("Driver type").selectOption("owner_operator");
+  await expect(page.getByLabel("W-2 / 1099")).toHaveValue("1099");
   await page.getByLabel("CDL expires").fill(inDays(700));
   await page.getByLabel("Medical card expires").fill(inDays(300));
   await page.getByRole("checkbox", { name: "H Hazmat" }).check();
@@ -112,7 +116,7 @@ test("the qualification file: driving, endorsements, restrictions and the yearly
   await page.getByRole("button", { name: "Add driver" }).click();
 
   await expect(page.getByRole("heading", { name: new RegExp(`Rita ${last}`) })).toBeVisible();
-  await expect(page.getByText("Company driver · Regional")).toBeVisible();
+  await expect(page.getByText("Owner-operator · 1099 · Regional")).toBeVisible();
   await expect(page.getByText("H – Hazmat, T – Doubles / triples")).toBeVisible();
   await expect(page.getByText("L – No air brakes")).toBeVisible();
   // The MVR is a year old: expired. Clearinghouse is due within 30 days. Hazmat has no expiry entered yet.

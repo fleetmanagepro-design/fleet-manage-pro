@@ -20,7 +20,7 @@ import {
 } from "@/modules/drivers/components/pay-rule-controls";
 import { DriverStatusBadge } from "@/modules/drivers/components/status-badge";
 import {
-  DRIVER_TYPE_LABELS, ENDORSEMENT_LABELS, RESTRICTION_LABELS, ROUTE_TYPE_LABELS, describeCodes,
+  DRIVER_TYPE_LABELS, ENDORSEMENT_LABELS, RESTRICTION_LABELS, ROUTE_TYPE_LABELS, TAX_CLASSIFICATION_LABELS, describeCodes,
 } from "@/modules/drivers/labels";
 import { listDocuments } from "@/modules/documents/queries";
 import { DOC_TYPE_LABELS } from "@/modules/documents/rules";
@@ -75,7 +75,9 @@ async function DriverDetail({ params }: Pick<PageProps<"/drivers/[id]">, "params
             <DriverStatusBadge status={driver.status} archived={archived} />
           </h1>
           <p className="text-sm text-muted-foreground">
-            {DRIVER_TYPE_LABELS[driver.driver_type]}{driver.route_type ? ` · ${ROUTE_TYPE_LABELS[driver.route_type]}` : ""}
+            {DRIVER_TYPE_LABELS[driver.driver_type]}
+            {driver.tax_classification ? ` · ${TAX_CLASSIFICATION_LABELS[driver.tax_classification]}` : ""}
+            {driver.route_type ? ` · ${ROUTE_TYPE_LABELS[driver.route_type]}` : ""}
           </p>
         </div>
         {editable && (
@@ -97,6 +99,7 @@ async function DriverDetail({ params }: Pick<PageProps<"/drivers/[id]">, "params
               ["Phone", driver.phone],
               ["Email", driver.email],
               ["Hire date", driver.hire_date ? formatCalendarDate(driver.hire_date) : null],
+              ["W-2 / 1099", driver.tax_classification ? TAX_CLASSIFICATION_LABELS[driver.tax_classification] : "Not set"],
               ["Driving", driver.route_type ? ROUTE_TYPE_LABELS[driver.route_type] : null],
               ["CDL", driver.cdl_number ? `${driver.cdl_number} (${driver.cdl_state}${driver.cdl_class ? `, class ${driver.cdl_class}` : ""})` : null],
               ["Endorsements", describeCodes(driver.endorsements, ENDORSEMENT_LABELS)],
