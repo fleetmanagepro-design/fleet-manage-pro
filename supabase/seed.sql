@@ -218,6 +218,23 @@ select 'b0000000-0000-4000-8000-000000000001', f, l, '(308) 555-01' || n, 'compa
   (select id from public.trucks where organization_id = 'b0000000-0000-4000-8000-000000000001' and unit_number = 'PH' || n)
 from (values (1, 'Gary', 'Olsen'), (2, 'Ruth', 'Lindgren'), (3, 'Dale', 'Becker')) v(n, f, l);
 
+-- Qualification file (0012a): most drivers run OTR, two regional, one local. Everyone has a yearly MVR and
+-- Clearinghouse query on file except: Linda Brooks's MVR is overdue, Robert Hill's Clearinghouse query is due within
+-- 30 days, and Karen Bishop (inactive) has none. James Carter hauls hazmat (H, with the endorsement's expiry).
+update public.drivers set
+  route_type = case when last_name in ('Ward', 'Foster') then 'regional' when last_name = 'Price' then 'local'
+                    else 'otr' end::public.driver_route_type,
+  endorsements = case when last_name = 'Carter' then array['H', 'N', 'T'] when last_name = 'Reed' then array['T']
+                      else '{}' end,
+  restrictions = case when last_name = 'Gonzalez' then array['E'] else '{}' end,
+  mvr_checked_on = case when last_name = 'Brooks' then current_date - 380 when last_name = 'Bishop' then null
+                        else current_date - 120 end,
+  clearinghouse_checked_on = case when last_name = 'Hill' then current_date - 350 when last_name = 'Bishop' then null
+                                  else current_date - 120 end,
+  psp_checked_on = case when last_name = 'Bishop' then null else hire_date - 7 end,
+  hazmat_expires_on = case when last_name = 'Carter' then current_date + 500 end
+where organization_id = 'a0000000-0000-4000-8000-000000000001';
+
 -- Dispatch (0011a): Priya has the Reed team on truck 105, the owner-operator on 112 has no dispatcher yet,
 -- Luis has everyone else (incl. the inactive driver). Carla leads Team North (Luis and Priya).
 update public.drivers d set dispatcher_id = case

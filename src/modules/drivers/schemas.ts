@@ -12,11 +12,24 @@ import {
   CDL_CLASSES,
   DRIVER_STATUSES,
   DRIVER_TYPES,
+  ENDORSEMENTS,
   MILES_BASES,
   PAY_TYPES,
+  RESTRICTIONS,
+  ROUTE_TYPES,
 } from "./labels";
 
 const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
+
+/** A check done on a date (MVR, PSP, Clearinghouse): not in the future (one day of slack for time zones). */
+const pastDate = optionalCalendarDate.refine(
+  (v) => !v || v <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
+  { error: "This date can't be in the future" },
+);
+
+/** Checkbox groups arrive as a list of codes; each code at most once. */
+const codes = <T extends readonly [string, ...string[]]>(allowed: T) =>
+  z.array(z.enum(allowed)).default([]).transform((v) => [...new Set(v)]);
 
 const optionalEmail = z.preprocess(
   blank,
@@ -37,6 +50,16 @@ export const driverSchema = z
     cdlClass: z.preprocess(blank, z.enum(CDL_CLASSES).optional()),
     cdlExpiresOn: optionalCalendarDate,
     medicalCardExpiresOn: optionalCalendarDate,
+    // Qualification (0012a)
+    routeType: z.preprocess(blank, z.enum(ROUTE_TYPES).optional()),
+    endorsements: codes(ENDORSEMENTS),
+    restrictions: codes(RESTRICTIONS),
+    mvrCheckedOn: pastDate,
+    pspCheckedOn: pastDate,
+    clearinghouseCheckedOn: pastDate,
+    hazmatExpiresOn: optionalCalendarDate,
+    twicExpiresOn: optionalCalendarDate,
+    passportExpiresOn: optionalCalendarDate,
     defaultTruckId: z.preprocess(blank, z.uuid().optional()),
     defaultTrailerId: z.preprocess(blank, z.uuid().optional()),
     emergencyContactName: optionalText(200),

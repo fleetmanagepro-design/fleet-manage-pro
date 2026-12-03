@@ -229,6 +229,12 @@ Status of the MVP build. Updated at the end of every task.
 - Dispatch visibility is done. Not yet: a dispatcher filter on the dispatch board; a dispatcher giving a load back to
   open loads (only owners/admins can now).
 
+### Drivers: qualification file (12/03/2026)
+- `0012a_driver_qualification`: OTR / Regional / Local, endorsements, restrictions, last MVR / Clearinghouse query (due
+  yearly), PSP date, hazmat / TWIC / passport expiry. All in the driver form and page; the compliance list (and the
+  dashboard's expiring items) now include MVR, Clearinghouse, hazmat, TWIC, passport and driver documents with an
+  expiry date. Only an expired CDL or medical card blocks dispatching.
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).

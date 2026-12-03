@@ -327,6 +327,16 @@ Fields: name, phone, email, type (company driver / owner-operator / team), hire 
   driver's trailer. A truck or trailer chosen by hand is kept. On the load form, Assignment comes before Stops.
 - Who sees pay: Owner, Admin, Accounting. Dispatch and Maintenance see drivers without pay; Viewers see no drivers.
 
+**Qualification file** (decisions of 12/03/2026, 0012a)
+- Driving: OTR, Regional or Local (besides company driver / owner-operator / team).
+- CDL endorsements (H hazmat, N tank, P passenger, S school bus, T doubles/triples, X tank + hazmat) and restrictions
+  (E, K, L, M, N, O, V, Z), as printed on the license.
+- MVR and Clearinghouse limited query: the date of the last one; each is due again 12 months later (49 CFR 391.25,
+  382.701) and warns at 60 and 30 days like the CDL. Missing until entered. PSP: the date it was run at hiring, never due.
+- Hazmat endorsement expiry (tracked for H or X drivers), TWIC card and passport expiry (when entered).
+- Driver documents with an expiry date count toward the driver's compliance too.
+- Only an expired CDL or medical card blocks putting the driver on a load; everything else warns.
+
 **AC**: CDL and medical card expiry produce alerts at 60 and 30 days and on expiry; assigning an expired driver to a load shows a blocking warning.
 
 ### 4.8 Expenses

@@ -9,7 +9,7 @@ import { requirePermission } from "@/lib/auth";
 import { formatCalendarDate, todayIn } from "@/lib/dates";
 import { driverCompliance } from "@/modules/drivers/compliance";
 import { DriverStatusBadge } from "@/modules/drivers/components/status-badge";
-import { DRIVER_STATUSES, DRIVER_STATUS_LABELS, DRIVER_TYPE_LABELS, type DriverStatus } from "@/modules/drivers/labels";
+import { DRIVER_STATUSES, DRIVER_STATUS_LABELS, DRIVER_TYPE_LABELS, ROUTE_TYPE_LABELS, type DriverStatus } from "@/modules/drivers/labels";
 import { canEditDrivers } from "@/modules/drivers/permissions";
 import { listDrivers } from "@/modules/drivers/queries";
 import { ListFilters, PageLoading } from "@/modules/fleet/components/asset-page";
@@ -99,7 +99,10 @@ async function Drivers({ searchParams }: Pick<PageProps<"/drivers">, "searchPara
                       <TableCell className="font-medium">
                         <Link href={`/drivers/${d.id}`} className="hover:underline">{name}</Link>
                       </TableCell>
-                      <TableCell>{DRIVER_TYPE_LABELS[d.driver_type]}</TableCell>
+                      <TableCell>
+                        {DRIVER_TYPE_LABELS[d.driver_type]}
+                        {d.route_type && <div className="text-xs text-muted-foreground">{ROUTE_TYPE_LABELS[d.route_type]}</div>}
+                      </TableCell>
                       <TableCell>{d.phone ?? "—"}</TableCell>
                       <TableCell>
                         {d.default_truck ? (
