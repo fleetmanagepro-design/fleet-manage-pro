@@ -25,6 +25,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"comments": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string,"deleted_at": string | null,"deleted_by": string | null,"driver_id": string | null,"entity_type": string,"id": string,"load_id": string | null,"organization_id": string,"trailer_id": string | null,"truck_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"created_by"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"driver_id"?: string | null,"entity_type": string,"id"?: string,"load_id"?: string | null,"organization_id": string,"trailer_id"?: string | null,"truck_id"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"driver_id"?: string | null,"entity_type"?: string,"id"?: string,"load_id"?: string | null,"organization_id"?: string,"trailer_id"?: string | null,"truck_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "comments_organization_id_driver_id_fkey"
+      columns: ["organization_id","driver_id"]
+isOneToOne: false
+      referencedRelation: "drivers"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "comments_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_organization_id_load_id_fkey"
+      columns: ["organization_id","load_id"]
+isOneToOne: false
+      referencedRelation: "loads"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "comments_organization_id_trailer_id_fkey"
+      columns: ["organization_id","trailer_id"]
+isOneToOne: false
+      referencedRelation: "trailers"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "comments_organization_id_truck_id_fkey"
+      columns: ["organization_id","truck_id"]
+isOneToOne: false
+      referencedRelation: "trucks"
+      referencedColumns: ["organization_id","id"]
+    }
+                  ]
                 },"customer_contacts": {
                   Row: {
                     "created_at": string,"created_by": string | null,"customer_id": string,"email": string | null,"id": string,"name": string,"organization_id": string,"phone": string | null,"role": string | null,"updated_at": string
@@ -1017,6 +1061,9 @@ isOneToOne: false
 "can_read_document_file":
 { Args: { "p_name": string }; Returns: boolean
                            },
+"can_see_comment_target":
+{ Args: { "p_driver": string,"p_entity": string,"p_load": string,"p_org": string,"p_trailer": string,"p_truck": string }; Returns: boolean
+                           },
 "can_see_dispatcher":
 { Args: { "p_dispatcher": string,"p_org": string }; Returns: boolean
                            },
@@ -1064,6 +1111,9 @@ isOneToOne: false
                            },
 "create_role":
 { Args: { "p_description": string,"p_name": string,"p_org": string,"p_permissions": (string)[] }; Returns: string
+                           },
+"delete_comment":
+{ Args: { "p_comment": string }; Returns: undefined
                            },
 "delete_role":
 { Args: { "p_role": string }; Returns: undefined

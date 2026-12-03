@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { buttonVariants } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth";
+import { CommentsSection } from "@/modules/comments/components/comments-section";
 import { formatCalendarDate, todayIn } from "@/lib/dates";
 import { formatMiles } from "@/lib/miles";
 import { formatCents } from "@/lib/money";
@@ -154,6 +155,13 @@ async function TrailerDetail({ params, searchParams }: Pick<PageProps<"/trailers
                 <Readings organizationId={active.organizationId} trailerId={trailer.id} timeZone={active.timezone} />
               </Suspense>
             </div>
+          </SectionCard>
+
+          <SectionCard title="Comments">
+            <Suspense fallback={<PageLoading />}>
+              <CommentsSection organizationId={active.organizationId} entity="trailer" entityId={trailer.id}
+                timeZone={active.timezone} isOwner={active.isOwner} />
+            </Suspense>
           </SectionCard>
         </div>
       )}

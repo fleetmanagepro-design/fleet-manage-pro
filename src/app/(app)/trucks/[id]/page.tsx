@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { buttonVariants } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth";
+import { CommentsSection } from "@/modules/comments/components/comments-section";
 import { formatCalendarDate, todayIn } from "@/lib/dates";
 import { formatMiles } from "@/lib/miles";
 import { formatCents } from "@/lib/money";
@@ -153,6 +154,13 @@ async function TruckDetail({ params, searchParams }: Pick<PageProps<"/trucks/[id
                 <Readings organizationId={active.organizationId} truckId={truck.id} timeZone={active.timezone} />
               </Suspense>
             </div>
+          </SectionCard>
+
+          <SectionCard title="Comments">
+            <Suspense fallback={<PageLoading />}>
+              <CommentsSection organizationId={active.organizationId} entity="truck" entityId={truck.id}
+                timeZone={active.timezone} isOwner={active.isOwner} />
+            </Suspense>
           </SectionCard>
         </div>
       )}

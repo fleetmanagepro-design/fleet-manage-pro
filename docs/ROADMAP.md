@@ -236,7 +236,8 @@ Status of the MVP build. Updated at the end of every task.
   expiry date. Only an expired CDL or medical card blocks dispatching.
 - `0012b`: W-2 / 1099 on every driver (form, page, list).
 - `0013a`: Qualification file checklist on the driver page (9 required documents, status, Upload per row).
-- Next: comments on drivers, trucks, trailers and loads (any member who sees the record; only the owner deletes).
+- `0013b`: Comments on drivers, trucks, trailers and loads (anyone who sees the record comments; only the owner deletes,
+  hidden and audited).
 
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
