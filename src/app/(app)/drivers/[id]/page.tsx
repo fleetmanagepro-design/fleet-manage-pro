@@ -25,6 +25,7 @@ import {
 import { listDocuments } from "@/modules/documents/queries";
 import { DOC_TYPE_LABELS } from "@/modules/documents/rules";
 import { DqChecklist } from "@/modules/documents/components/dq-checklist";
+import { CommentsSection } from "@/modules/comments/components/comments-section";
 import { describeExtras, describePayRule, isRuleLocked, ruleInEffect } from "@/modules/drivers/pay-rules";
 import { canEditDrivers, canViewPay } from "@/modules/drivers/permissions";
 import { getDriver, listDeductions, listPayRules } from "@/modules/drivers/queries";
@@ -150,6 +151,13 @@ async function DriverDetail({ params }: Pick<PageProps<"/drivers/[id]">, "params
             </Suspense>
           </SectionCard>
         )}
+
+        <SectionCard title="Comments">
+          <Suspense fallback={<PageLoading />}>
+            <CommentsSection organizationId={active.organizationId} entity="driver" entityId={driver.id}
+              timeZone={active.timezone} isOwner={active.isOwner} />
+          </Suspense>
+        </SectionCard>
 
         <SectionCard title="Qualification file" description="The documents every driver should have on file (FMCSA DQ file).">
           <DqChecklist organizationId={active.organizationId} permissions={active.permissions} driverId={driver.id}

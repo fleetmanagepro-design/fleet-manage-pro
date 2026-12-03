@@ -28,6 +28,7 @@ import { canEditLoads } from "@/modules/dispatch/status";
 import { DetailList, NotBuiltYet, PageLoading, SectionCard } from "@/modules/fleet/components/asset-page";
 import { TRAILER_TYPE_LABELS } from "@/modules/fleet/labels";
 import { ClaimLoadButton, LoadDispatcherForm } from "@/modules/dispatch-teams/components/team-forms";
+import { CommentsSection } from "@/modules/comments/components/comments-section";
 import { listPeople, listTeams } from "@/modules/dispatch-teams/queries";
 import { canChangeDispatcher, dispatcherChoices } from "@/modules/dispatch-teams/scope";
 
@@ -146,6 +147,13 @@ async function LoadDetailPage({ params }: Pick<PageProps<"/loads/[id]">, "params
               </Table>
               {editable && <AddAccessorialForm loadId={load.id} />}
             </div>
+          </SectionCard>
+
+          <SectionCard title="Comments">
+            <Suspense fallback={<PageLoading />}>
+              <CommentsSection organizationId={active.organizationId} entity="load" entityId={load.id}
+                timeZone={active.timezone} isOwner={active.isOwner} />
+            </Suspense>
           </SectionCard>
 
           <SectionCard title="History">

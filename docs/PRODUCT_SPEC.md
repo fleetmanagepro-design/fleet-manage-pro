@@ -483,6 +483,13 @@ Email digest (daily, opt-in) for Owner/Admin.
 ### 4.14 CSV import
 Templates for trucks, trailers, drivers, customers, expenses. Preview with validation errors before import. Import is all-or-nothing per file.
 
+### 4.15 Comments (decisions of 12/03/2026, 0013b)
+- A Comments section on every driver, truck, trailer and load page.
+- Everyone who can see the record can comment on it (dispatch visibility applies: a dispatcher comments on their own
+  drivers, trucks and loads, on trailers and on open loads). A comment shows who wrote it and when.
+- Comments can't be edited. Only an owner can delete a comment; it is hidden for everyone, kept in the database and
+  the deletion is in the audit log.
+
 ## 5. Non-functional requirements
 - **Security**: RLS on all tables; role checks server-side; audit log for create/update/void on financial and asset records; HTTPS only.
 - **Performance**: list pages < 1.5 s, dashboard < 2 s at 50 trucks / 2 years of data.
