@@ -73,3 +73,11 @@ export function describeCodes<K extends string>(codes: readonly string[], labels
   const known = codes.filter((c): c is K => c in labels);
   return known.length ? known.map((c) => `${c} – ${labels[c]}`).join(", ") : null;
 }
+
+// W-2 employee or 1099 contractor (0012b, decision of 12/03/2026)
+export type TaxClassification = Enums["driver_tax_classification"];
+export const TAX_CLASSIFICATIONS = ["w2", "1099"] as const satisfies readonly TaxClassification[];
+export const TAX_CLASSIFICATION_LABELS: Record<TaxClassification, string> = { w2: "W-2", "1099": "1099" };
+/** What a new driver of this type usually is: owner-operators are contractors. */
+export const defaultTaxClassification = (driverType: DriverType): TaxClassification =>
+  driverType === "owner_operator" ? "1099" : "w2";

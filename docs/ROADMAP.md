@@ -234,6 +234,7 @@ Status of the MVP build. Updated at the end of every task.
   yearly), PSP date, hazmat / TWIC / passport expiry. All in the driver form and page; the compliance list (and the
   dashboard's expiring items) now include MVR, Clearinghouse, hazmat, TWIC, passport and driver documents with an
   expiry date. Only an expired CDL or medical card blocks dispatching.
+- `0012b`: W-2 / 1099 on every driver (form, page, list).
 
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the

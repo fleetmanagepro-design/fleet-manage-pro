@@ -176,7 +176,7 @@ whose default truck it is), `can_see_work_order`, `can_see_document_entity`, `ca
 tires, tire events, pay tables, documents and stored files add these checks; `dispatch.see_all` passes them all.
 
 ### Drivers
-**drivers**: id, organization_id, first_name, last_name, phone, email, driver_type (`company`/`owner_operator`/`team`), hire_date, status (`active`/`inactive`/`terminated`), cdl_number, cdl_state, cdl_class (`A`/`B`/`C`), cdl_expires_on, medical_card_expires_on, default_truck_id, default_trailer_id (0004i), dispatcher_id (0011a, a member; set only through `set_driver_dispatcher`), route_type (`otr`/`regional`/`local`), endorsements text[] (H N P S T X), restrictions text[] (E K L M N O V Z), mvr_checked_on, psp_checked_on, clearinghouse_checked_on, hazmat_expires_on, twic_expires_on, passport_expires_on (0012a), emergency_contact_name, emergency_contact_phone, notes, archived_at — CDL unique per (org, state, number) among non-archived
+**drivers**: id, organization_id, first_name, last_name, phone, email, driver_type (`company`/`owner_operator`/`team`), hire_date, status (`active`/`inactive`/`terminated`), cdl_number, cdl_state, cdl_class (`A`/`B`/`C`), cdl_expires_on, medical_card_expires_on, default_truck_id, default_trailer_id (0004i), dispatcher_id (0011a, a member; set only through `set_driver_dispatcher`), route_type (`otr`/`regional`/`local`), endorsements text[] (H N P S T X), restrictions text[] (E K L M N O V Z), mvr_checked_on, psp_checked_on, clearinghouse_checked_on, hazmat_expires_on, twic_expires_on, passport_expires_on (0012a), tax_classification (`w2`/`1099`, 0012b), emergency_contact_name, emergency_contact_phone, notes, archived_at — CDL unique per (org, state, number) among non-archived
 
 **driver_pay_rules**: id, organization_id, driver_id, effective_from date, pay_type (`per_mile`/`percent`/`flat`), rate_cents_per_mile int, miles_basis (`loaded`/`all`), percent numeric(5,2), percent_basis (`linehaul`/`linehaul_fsc`/`total`), flat_cents bigint, stop_pay_cents bigint, detention_pay_cents_per_hour bigint
 — owner-operators: `pay_type = 'percent'`, `percent` = driver share (100 − company fee), `percent_basis = 'total'`; company drivers: `per_mile`
@@ -323,5 +323,6 @@ One user per role in Lakeside; one owner in Prairie Haul. Lakeside also has a se
 11b. `0011b_leaders_manage_team` — team leaders take and release dispatchers ✅
 11c. `0011c_load_event_dispatcher` — load history kind `dispatcher_change` ✅
 11d. `0011d_load_dispatcher` — `loads.dispatcher_id`, load visibility per dispatcher, `set_load_dispatcher`, `assignment_candidates` ✅
+12b. `0012b_driver_tax_classification` — W-2 or 1099 ✅
 12a. `0012a_driver_qualification` — driving type, endorsements, restrictions, MVR / PSP / Clearinghouse dates, hazmat / TWIC / passport expiry ✅
 11e. `0011e_open_loads` — loads without a dispatcher are open to every dispatcher (`can_see_load` reads, `can_work_load` writes), `claim_load` ✅

@@ -42,6 +42,7 @@ function driverColumns(d: z.infer<typeof driverSchema>) {
     phone: nullable(d.phone),
     email: nullable(d.email),
     driver_type: d.driverType,
+    tax_classification: nullable(d.taxClassification),
     hire_date: nullable(d.hireDate),
     status: d.status,
     cdl_number: nullable(d.cdlNumber),
