@@ -10,10 +10,14 @@ import { createClient } from "@/lib/supabase/client";
 import { registerDocument } from "../actions";
 import { DOC_TYPES, DOC_TYPE_LABELS, type DocumentEntity, documentPath, fileProblem } from "../rules";
 
-type Props = { organizationId: string; entity: DocumentEntity; entityId: string };
+type Props = {
+  organizationId: string; entity: DocumentEntity; entityId: string;
+  /** Upload a given type (the DQ checklist); the type isn't asked. */
+  docType?: string; label?: string;
+};
 
 /** Uploads the file straight to Storage (private bucket), then records the document. */
-export function DocumentUpload({ organizationId, entity, entityId }: Props) {
+export function DocumentUpload({ organizationId, entity, entityId, docType, label }: Props) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -22,10 +26,10 @@ export function DocumentUpload({ organizationId, entity, entityId }: Props) {
   const [fileName, setFileName] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const id = (f: string) => `doc-${entity}-${f}`;
+  const id = (f: string) => `doc-${entity}-${docType ?? "any"}-${f}`;
 
   return (
-    <form ref={formRef} className="grid gap-3" noValidate
+    <form ref={formRef} className="grid gap-3" noValidate aria-label={label ? `Upload ${label}` : "Upload a document"}
       onSubmit={(ev) => {
         ev.preventDefault();
         setError(null);
@@ -94,12 +98,16 @@ export function DocumentUpload({ organizationId, entity, entityId }: Props) {
           onChange={(e) => setFileName(e.currentTarget.files?.[0]?.name ?? null)} />
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField id={id("type")} label="Document type">
-          <NativeSelect id={id("type")} name="docType" defaultValue="" className="w-full">
-            <NativeSelectOption value="">Choose…</NativeSelectOption>
-            {DOC_TYPES[entity].map((t) => <NativeSelectOption key={t} value={t}>{DOC_TYPE_LABELS[t]}</NativeSelectOption>)}
-          </NativeSelect>
-        </FormField>
+        {docType ? (
+          <input type="hidden" name="docType" value={docType} />
+        ) : (
+          <FormField id={id("type")} label="Document type">
+            <NativeSelect id={id("type")} name="docType" defaultValue="" className="w-full">
+              <NativeSelectOption value="">Choose…</NativeSelectOption>
+              {DOC_TYPES[entity].map((t) => <NativeSelectOption key={t} value={t}>{DOC_TYPE_LABELS[t]}</NativeSelectOption>)}
+            </NativeSelect>
+          </FormField>
+        )}
         <FormField id={id("expires")} name="expiresOn" label="Expires (optional)" type="date" />
       </div>
       <FormField id={id("notes")} name="notes" label="Notes (optional)" />

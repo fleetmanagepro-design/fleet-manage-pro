@@ -46,9 +46,11 @@ test("driver documents: admin uploads and removes them", async ({ page }) => {
   await signInAs(page, "admin@lakesidefreight.test");
   await page.goto("/drivers");
   await page.getByTestId("driver-Carter-James").getByRole("link", { name: "James Carter" }).click();
-  await page.getByLabel("File (PDF, JPG or PNG, up to 20 MB)").setInputFiles({ ...pdf("cdl"), name: "CDL Carter.pdf" });
-  await page.getByLabel("Document type").selectOption("cdl");
-  await page.getByRole("button", { name: "Upload document" }).click();
+  // The general upload at the bottom (each qualification-file row has its own too).
+  const upload = page.getByRole("form", { name: "Upload a document" });
+  await upload.getByLabel("File (PDF, JPG or PNG, up to 20 MB)").setInputFiles({ ...pdf("cdl"), name: "CDL Carter.pdf" });
+  await upload.getByLabel("Document type").selectOption("cdl");
+  await upload.getByRole("button", { name: "Upload document" }).click();
   const doc = page.getByTestId("document-cdl");
   await expect(doc).toContainText("CDL Carter.pdf");
 
@@ -64,4 +66,32 @@ test("viewers see truck documents but can't upload", async ({ page }) => {
   await page.getByRole("link", { name: "Documents" }).click();
   await expect(page.getByText("No documents yet.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Upload document" })).toHaveCount(0);
+});
+
+// Qualification file (0013a, decision of 12/03/2026): each required driver document with its status and Upload.
+test("the driver qualification file lists what's missing and uploads straight into a row", async ({ page }) => {
+  const last = `Dq${Date.now().toString().slice(-6)}`;
+  await signInAs(page, "admin@lakesidefreight.test");
+  await page.goto("/drivers/new");
+  await page.getByLabel("First name").fill("Nora");
+  await page.getByLabel("Last name").fill(last);
+  await page.getByRole("button", { name: "Add driver" }).click();
+  await expect(page.getByRole("heading", { name: new RegExp(`Nora ${last}`) })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  // A new driver has nothing on file.
+  await expect(page.getByTestId("dq-count")).toHaveText("0 of 9 on file");
+  const psp = page.getByTestId("dq-psp");
+  await expect(psp).toContainText("Missing");
+
+  await psp.getByText("Upload", { exact: true }).click();
+  const form = psp.getByRole("form", { name: "Upload PSP report" });
+  await expect(form.getByLabel("Document type")).toHaveCount(0); // the row decides the type
+  await form.getByLabel("File (PDF, JPG or PNG, up to 20 MB)").setInputFiles({ ...pdf("psp"), name: "PSP report.pdf" });
+  await form.getByRole("button", { name: "Upload document" }).click();
+
+  await expect(page.getByTestId("dq-psp")).toContainText("On file · PSP report.pdf");
+  await expect(page.getByTestId("dq-psp")).not.toContainText("Missing");
+  await expect(page.getByTestId("dq-count")).toHaveText("1 of 9 on file");
+  // It's also in the driver's documents list.
+  await expect(page.getByTestId("document-psp")).toContainText("PSP report.pdf");
 });
