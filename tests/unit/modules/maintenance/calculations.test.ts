@@ -4,6 +4,7 @@ import {
   lineTotalCents,
   maintenanceSummary,
   quantityHundredths,
+  vendorStats,
   workOrderTotals,
 } from "@/modules/maintenance/calculations";
 
@@ -63,5 +64,26 @@ describe("maintenance cost of an asset", () => {
 
   it("is empty for an asset that was never in the shop", () => {
     expect(maintenanceSummary([])).toEqual({ closedCount: 0, openCount: 0, totalCents: 0, downtimeDays: 0 });
+  });
+});
+
+describe("vendorStats", () => {
+  const wo = (vendor_id: string | null, status: "open" | "closed" | "voided", totalCents: number, opened_on: string) =>
+    ({ vendor_id, status, totalCents, opened_on });
+
+  it("counts work orders per vendor, open ones, spending on closed ones and the last visit", () => {
+    const s = vendorStats([
+      wo("a", "closed", 30499, "2026-10-01"),
+      wo("a", "closed", 12000, "2026-11-15"),
+      wo("a", "open", 99999, "2026-11-20"),
+      wo("b", "closed", 5000, "2026-09-01"),
+    ]);
+    expect(s.get("a")).toEqual({ workOrders: 3, open: 1, spentCents: 42499, lastOn: "2026-11-20" });
+    expect(s.get("b")).toEqual({ workOrders: 1, open: 0, spentCents: 5000, lastOn: "2026-09-01" });
+  });
+
+  it("leaves out voided and in-house work orders", () => {
+    const s = vendorStats([wo("a", "voided", 50000, "2026-11-01"), wo(null, "closed", 1000, "2026-11-02")]);
+    expect(s.size).toBe(0);
   });
 });

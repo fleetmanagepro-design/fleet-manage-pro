@@ -239,6 +239,13 @@ Status of the MVP build. Updated at the end of every task.
 - `0013b`: Comments on drivers, trucks, trailers and loads (anyone who sees the record comments; only the owner deletes,
   hidden and audited).
 
+### Menu: Safety and Fleet, Vendors page (12/04/2026)
+- Sidebar: Safety (Drivers, Trucks, Trailers) and Fleet with submenus (Assets › Trucks/Trailers, Services › Work
+  orders/PM schedule/PM templates, Tires, Vendors); the page you're on is the longest matching link.
+- Vendors page with work orders, open, spent (closed only), last visit; add, edit, archive.
+- Next for the Fleet menu, in an order to agree: Issues (defects → work orders), Inspections (DVIR, annual),
+  Warranties, Insurances, Carrier terminals; Fuel and Reports need expenses (Task 5).
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).

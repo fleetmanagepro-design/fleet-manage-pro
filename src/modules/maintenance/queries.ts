@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/lib/supabase/database.types";
-import { workOrderTotals, type WorkOrderTotals } from "./calculations";
+import { type VendorStats, vendorStats, workOrderTotals, type WorkOrderTotals } from "./calculations";
 import type { AssetKind, WorkOrderStatus, WorkOrderType } from "./labels";
 
 export type Vendor = Tables<"vendors">;
@@ -83,6 +83,28 @@ export async function listVendors(organizationId: string, includeArchived = fals
     throw new Error("Could not load vendors.");
   }
   return data ?? [];
+}
+
+export type VendorRow = Vendor & { stats: VendorStats };
+
+/** The Vendors page: every vendor with its work orders, open ones, spending (closed) and last visit. */
+export async function listVendorRows(organizationId: string, includeArchived: boolean): Promise<VendorRow[]> {
+  const supabase = await createClient();
+  const [vendors, orders] = await Promise.all([
+    listVendors(organizationId, includeArchived),
+    supabase.from("work_orders").select("vendor_id, status, opened_on, work_order_lines(line_type, total_cents)")
+      .eq("organization_id", organizationId).not("vendor_id", "is", null),
+  ]);
+  if (orders.error) {
+    console.error("listVendorRows failed", { organizationId, error: orders.error });
+    throw new Error("Could not load vendors.");
+  }
+  const stats = vendorStats((orders.data ?? []).map((w) => ({
+    vendor_id: w.vendor_id, status: w.status, opened_on: w.opened_on,
+    totalCents: workOrderTotals((w.work_order_lines ?? []).map((l) => ({ line_type: l.line_type, total_cents: l.total_cents ?? 0 }))).totalCents,
+  })));
+  const none: VendorStats = { workOrders: 0, open: 0, spentCents: 0, lastOn: null };
+  return vendors.map((v) => ({ ...v, stats: stats.get(v.id) ?? none }));
 }
 
 export type AssetOption = { value: string; label: string; kind: AssetKind; id: string };

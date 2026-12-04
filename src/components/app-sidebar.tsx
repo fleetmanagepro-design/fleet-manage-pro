@@ -26,12 +26,28 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
     ],
   },
   {
-    title: "Fleet",
+    // Safety enters and keeps drivers, trucks and trailers (12/04/2026).
+    title: "Safety",
     items: [
+      { href: "/drivers", label: "Drivers", icon: "drivers", needs: "drivers.view" },
       { href: "/trucks", label: "Trucks", icon: "trucks", needs: "fleet.view" },
       { href: "/trailers", label: "Trailers", icon: "trailers", needs: "fleet.view" },
-      { href: "/drivers", label: "Drivers", icon: "drivers", needs: "drivers.view" },
-      { href: "/maintenance", label: "Maintenance", icon: "maintenance", needs: "maintenance.view" },
+    ],
+  },
+  {
+    // Fleet maintenance has its own menu; Assets are the same truck and trailer pages, placed here too.
+    title: "Fleet",
+    items: [
+      { href: "#assets", label: "Assets", icon: "assets", needs: "fleet.view",
+        children: [{ href: "/trucks", label: "Trucks" }, { href: "/trailers", label: "Trailers" }] },
+      { href: "#services", label: "Services", icon: "maintenance", needs: "maintenance.view",
+        children: [
+          { href: "/maintenance", label: "Work orders" },
+          { href: "/maintenance/pm", label: "PM schedule" },
+          { href: "/maintenance/pm/templates", label: "PM templates" },
+        ] },
+      { href: "/maintenance/tires", label: "Tires", icon: "tires", needs: "maintenance.view" },
+      { href: "/maintenance/vendors", label: "Vendors", icon: "vendors", needs: "maintenance.view" },
     ],
   },
   { title: "Finance", items: [{ href: "/statements", label: "Driver pay", icon: "pay", needs: "pay.view" }] },
@@ -57,7 +73,7 @@ export async function AppSidebar() {
   const groups: NavGroup[] = NAV.map((g) => ({
     title: g.title,
     items: [
-      ...g.items.filter((i) => !i.needs || perms.has(i.needs)).map(({ href, label, icon }) => ({ href, label, icon })),
+      ...g.items.filter((i) => !i.needs || perms.has(i.needs)).map(({ href, label, icon, children }) => ({ href, label, icon, children })),
       ...(g.title === "Settings" && teamsItem ? [teamsItem] : []),
     ],
   })).filter((g) => g.items.length > 0);
