@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const TABS = [
   { key: "work-orders", label: "Work orders", href: "/maintenance" },
+  { key: "issues", label: "Issues", href: "/maintenance/issues" },
   { key: "pm", label: "PM schedule", href: "/maintenance/pm" },
   { key: "templates", label: "PM templates", href: "/maintenance/pm/templates" },
   { key: "tires", label: "Tires", href: "/maintenance/tires" },

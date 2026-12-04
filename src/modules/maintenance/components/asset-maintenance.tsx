@@ -11,6 +11,9 @@ import { listWorkOrders } from "../queries";
 import { AssetTires } from "./asset-tires";
 import { PmTable } from "./pm-table";
 import { WorkOrderTable } from "./work-order-table";
+import { listIssues } from "../issue-queries";
+import { IssuePriorityPill } from "./issue-bits";
+import { ReportIssueForm } from "./issue-forms";
 
 /** The Maintenance tab of a truck or trailer: what it cost and every work order. */
 export async function AssetMaintenance({ organizationId, permissions, kind, id, readOnly, today }: {
@@ -42,6 +45,7 @@ export async function AssetMaintenance({ organizationId, permissions, kind, id, 
           </Card>
         ))}
       </div>
+      <AssetIssues organizationId={organizationId} kind={kind} id={id} readOnly={readOnly} />
       <AssetTires organizationId={organizationId} kind={kind} id={id} canEdit={canEditMaintenance(permissions) && !readOnly} today={today} />
       <Card>
         <CardHeader>
@@ -68,5 +72,41 @@ export async function AssetMaintenance({ organizationId, permissions, kind, id, 
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** Open issues on this truck or trailer, and a quick way to report one (0014a). */
+async function AssetIssues({ organizationId, kind, id, readOnly }: {
+  organizationId: string; kind: AssetKind; id: string; readOnly: boolean;
+}) {
+  const issues = await listIssues(organizationId, { asset: { kind, id }, status: "open" });
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Open issues ({issues.length})</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        {issues.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No open issues.</p>
+        ) : (
+          <ul className="grid gap-2 text-sm">
+            {issues.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-2" data-testid={`asset-issue-${i.issue_number}`}>
+                <Link href={`/maintenance/issues/${i.id}`} className="font-medium hover:underline">{i.issue_number}</Link>
+                <span>{i.title}</span>
+                <IssuePriorityPill priority={i.priority} />
+                {i.workOrderNumber && <span className="text-muted-foreground">on {i.workOrderNumber}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {!readOnly && (
+          <details>
+            <summary className="cursor-pointer text-sm text-muted-foreground underline">Report an issue</summary>
+            <div className="mt-2 max-w-2xl"><ReportIssueForm asset={`${kind}:${id}`} /></div>
+          </details>
+        )}
+      </CardContent>
+    </Card>
   );
 }
