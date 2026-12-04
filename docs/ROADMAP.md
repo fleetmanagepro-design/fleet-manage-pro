@@ -244,7 +244,7 @@ Status of the MVP build. Updated at the end of every task.
   orders/PM schedule/PM templates, Tires, Vendors); the page you're on is the longest matching link.
 - Vendors page with work orders, open, spent (closed only), last visit; add, edit, archive.
 - `0014a` Issues (12/04/2026): report on a truck or trailer, work order from an issue, closing it resolves the issue.
-- Next for the Fleet menu (owner's order): Inspections (DVIR, annual) → Warranties / Insurances → Carrier terminals;
+- Fleet → Inspections: a "not built yet" page holds its place (owner: later). Next: Warranties / Insurances → Carrier terminals;
   Fuel and Reports need expenses (Task 5).
 
 ## Open questions for the owner (asked 11/11/2026, answer pending)

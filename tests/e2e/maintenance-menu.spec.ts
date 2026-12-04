@@ -56,3 +56,10 @@ test("vendors: what was spent where, add and edit", async ({ page }) => {
   await shown(page).getByTestId(`vendor-${name}`).getByRole("link", { name: "0 work orders" }).click();
   await expect(page).toHaveURL(/\/maintenance\?vendor=[0-9a-f-]{36}$/);
 });
+
+test("Inspections has its place in the menu and says it isn't built yet", async ({ page }) => {
+  await signInAs(page, "dispatch@lakesidefreight.test");
+  await nav(page).getByRole("link", { name: "Inspections" }).click();
+  await expect(page).toHaveURL(/\/maintenance\/inspections$/);
+  await expect(shown(page).getByText("Inspections — not built yet")).toBeVisible();
+});

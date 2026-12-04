@@ -426,6 +426,11 @@ Default PM templates (editable): truck oil & filter service, truck annual inspec
 - Fleet → Issues (open first, most urgent first), the issue page, open issues on a truck's or trailer's Maintenance
   tab, and "Fixes ISS-…" on the work order. Issues are never deleted.
 
+**Inspections** (decisions of 12/04/2026; module not built yet, only its place in the menu)
+- Which inspections to record (annual DOT, roadside, DVIR) is decided later.
+- Defects found are only noted on the inspection; an Issue is reported by hand when something needs fixing.
+- An out-of-service finding is only recorded; it doesn't change the truck's or trailer's status.
+
 **Menu and vendors** (decisions of 12/04/2026)
 - The menu has a **Safety** group (Drivers, Trucks, Trailers: Safety enters and keeps them) and a **Fleet** group for
   maintenance with submenus, Fleetio-style: Assets › Trucks, Trailers (the same pages as under Safety); Services ›

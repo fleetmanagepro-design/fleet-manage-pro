@@ -41,6 +41,7 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
       { href: "#assets", label: "Assets", icon: "assets", needs: "fleet.view",
         children: [{ href: "/trucks", label: "Trucks" }, { href: "/trailers", label: "Trailers" }] },
       { href: "/maintenance/issues", label: "Issues", icon: "issues", needs: "fleet.view" },
+      { href: "/maintenance/inspections", label: "Inspections", icon: "inspections", needs: "fleet.view" },
       { href: "#services", label: "Services", icon: "maintenance", needs: "maintenance.view",
         children: [
           { href: "/maintenance", label: "Work orders" },
