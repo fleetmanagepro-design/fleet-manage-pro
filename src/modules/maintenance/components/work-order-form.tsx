@@ -20,9 +20,11 @@ type Saved = {
 type PmOption = { id: string; name: string };
 
 /** Open a work order (`assets` given) or edit an open one (`saved` given). */
-export function WorkOrderForm({ assets, defaultAsset, defaultPm, pmByAsset, vendors, today, saved, canAddVendor }: {
+export function WorkOrderForm({ assets, defaultAsset, defaultPm, pmByAsset, vendors, today, saved, canAddVendor, issue }: {
   assets?: { value: string; label: string }[];
   defaultAsset?: string;
+  /** The issue this work order fixes (from "Create work order" on an issue): linked once saved. */
+  issue?: { id: string; number: string; description: string };
   /** A PM service to link (from "Open work order" on the PM schedule). */
   defaultPm?: string;
   /** PM services of each asset, keyed like the asset picker ("truck:<id>"). */
@@ -45,6 +47,8 @@ export function WorkOrderForm({ assets, defaultAsset, defaultPm, pmByAsset, vend
     <form action={action} className="grid gap-4" noValidate>
       <FormMessage state={state} />
       {saved && <input type="hidden" name="id" value={saved.id} />}
+      {issue && <input type="hidden" name="issueId" value={issue.id} />}
+      {issue && <p className="text-sm text-muted-foreground">Fixes {issue.number}; closing this work order resolves it.</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         {assets && (
           <FormField id="asset" label="Truck or trailer" errors={e.asset}>
@@ -86,7 +90,7 @@ export function WorkOrderForm({ assets, defaultAsset, defaultPm, pmByAsset, vend
 
       <FormField id="description" label="Work to do" errors={e.description}>
         <Textarea id="description" name="description" rows={3} maxLength={2000} required
-          defaultValue={v?.description ?? saved?.description ?? ""} aria-invalid={e.description ? true : undefined} />
+          defaultValue={v?.description ?? saved?.description ?? issue?.description ?? ""} aria-invalid={e.description ? true : undefined} />
       </FormField>
       <FormField id="notes" label="Notes (optional)" errors={e.notes}>
         <Textarea id="notes" name="notes" rows={2} maxLength={2000} defaultValue={v?.notes ?? saved?.notes ?? ""} />

@@ -1,10 +1,12 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { z } from "zod";
 import { redirect } from "next/navigation";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { type ActionState, errorState, formValues, validationError } from "@/lib/action-state";
 import { authorizeAction } from "@/lib/auth";
+import { todayIn } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import {
   addTireSchema,
@@ -21,6 +23,10 @@ import {
   lineSchema,
   updateWorkOrderSchema,
   vendorIdSchema,
+  reportIssueSchema,
+  updateIssueSchema,
+  issueIdSchema,
+  closeIssueSchema,
   vendorSchema,
   voidWorkOrderSchema,
 } from "./schemas";
@@ -92,6 +98,12 @@ export async function createWorkOrder(_prev: ActionState, formData: FormData): P
     .select("id")
     .single();
   if (error) return dbError("createWorkOrder", error, formData);
+  // Opened from an issue: link it, so closing the work order resolves it (0014a).
+  const issueId = z.uuid().safeParse(formData.get("issueId"));
+  if (issueId.success) {
+    const { error: linkError } = await supabase.rpc("link_issue_work_order", { p_issue: issueId.data, p_work_order: data.id });
+    if (linkError) logError("createWorkOrder.linkIssue", linkError, { issueId: issueId.data });
+  }
   redirect(`/maintenance/${data.id}`);
 }
 
@@ -450,4 +462,96 @@ export async function setWideSingle(_prev: ActionState, formData: FormData): Pro
   if (!data?.length) return errorState(NO_PERMISSION, formData);
   refresh();
   return { status: "success", message: wide ? "Set to wide single tires." : "Set to dual tires." };
+}
+
+// ---------------------------------------------------------------------------
+// Issues (0014a)
+// ---------------------------------------------------------------------------
+
+function issueDbError(action: string, error: PostgrestError, formData?: FormData): ActionState {
+  switch (error.hint) {
+    case "issue_not_open": return errorState("This issue is no longer open.", formData);
+    case "reason_required": return fieldError("note", "Say why it is dismissed.", formData);
+  }
+  if (error.code === "42501") return errorState(NO_PERMISSION, formData);
+  if (error.code === "23503") return errorState("That truck or trailer isn't in this company.", formData);
+  logError(action, error);
+  return errorState(UNEXPECTED, formData);
+}
+
+/** Anyone who sees the truck or trailer reports an issue on it (RLS decides). */
+export async function reportIssue(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("fleet.view");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = reportIssueSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const d = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("issues").insert({
+    organization_id: ctx.active.organizationId,
+    asset_type: d.asset.kind,
+    truck_id: d.asset.kind === "truck" ? d.asset.id : null,
+    trailer_id: d.asset.kind === "trailer" ? d.asset.id : null,
+    title: d.title,
+    description: d.description ?? null,
+    priority: d.priority,
+    odometer: d.odometer ?? null,
+    reported_by: ctx.user.id,
+    reported_on: todayIn(ctx.active.timezone),
+    // assigned by the database
+    issue_number: "",
+  }).select("id, issue_number").single();
+  if (error) return issueDbError("reportIssue", error, formData);
+  refresh();
+  return { status: "success", message: `${data.issue_number} reported.`, data: { id: data.id } };
+}
+
+export async function updateIssue(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = updateIssueSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const d = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("issues")
+    .update({ title: d.title, description: d.description ?? null, priority: d.priority, odometer: d.odometer ?? null })
+    .eq("organization_id", ctx.active.organizationId).eq("id", d.id).select("id");
+  if (error) return issueDbError("updateIssue", error, formData);
+  if (!data?.length) return errorState("This issue is no longer open.", formData);
+  refresh();
+  return { status: "success", message: "Issue saved." };
+}
+
+async function closeIssue(fn: "resolve_issue" | "dismiss_issue", formData: FormData, done: string): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = closeIssueSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const supabase = await createClient();
+  const { error } = fn === "resolve_issue"
+    ? await supabase.rpc("resolve_issue", { p_issue: parsed.data.id, p_note: parsed.data.note ?? "" })
+    : await supabase.rpc("dismiss_issue", { p_issue: parsed.data.id, p_reason: parsed.data.note ?? "" });
+  if (error) return issueDbError(fn, error, formData);
+  refresh();
+  return { status: "success", message: done };
+}
+
+export async function resolveIssue(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return closeIssue("resolve_issue", formData, "Issue resolved.");
+}
+
+export async function dismissIssue(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return closeIssue("dismiss_issue", formData, "Issue dismissed.");
+}
+
+export async function reopenIssue(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION);
+  const parsed = issueIdSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return errorState(UNEXPECTED);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reopen_issue", { p_issue: parsed.data.id });
+  if (error) return issueDbError("reopenIssue", error);
+  refresh();
+  return { status: "success", message: "Issue reopened." };
 }

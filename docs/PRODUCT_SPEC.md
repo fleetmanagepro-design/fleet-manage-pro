@@ -416,6 +416,16 @@ Default PM templates (editable): truck oil & filter service, truck annual inspec
 - Maintenance CPM per asset is computed from closed work orders and tire costs.
 - Tire history shows every position and asset the tire has been on.
 
+**Issues** (decisions of 12/04/2026, 0014a)
+- A defect reported on a truck or trailer: what's wrong, details, priority (Critical / High / Medium / Low), odometer
+  if known; numbered ISS-1001… per company; dated and signed by the reporter.
+- Everyone who sees the truck or trailer can report one (a dispatcher on their own trucks and any trailer).
+- Maintenance editors handle them: edit an open issue, **Create work order** (prefilled with the asset and the
+  problem, linked), resolve with an optional note, dismiss with a required reason, reopen.
+- Closing the linked work order resolves the issue ("Fixed on WO-…"); voiding it puts the issue back to open.
+- Fleet → Issues (open first, most urgent first), the issue page, open issues on a truck's or trailer's Maintenance
+  tab, and "Fixes ISS-…" on the work order. Issues are never deleted.
+
 **Menu and vendors** (decisions of 12/04/2026)
 - The menu has a **Safety** group (Drivers, Trucks, Trailers: Safety enters and keeps them) and a **Fleet** group for
   maintenance with submenus, Fleetio-style: Assets › Trucks, Trailers (the same pages as under Safety); Services ›

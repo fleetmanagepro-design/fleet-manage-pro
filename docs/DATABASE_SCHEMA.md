@@ -179,6 +179,10 @@ tires, tire events, pay tables, documents and stored files add these checks; `di
 **comments**: id, organization_id, entity_type (`driver`/`truck`/`trailer`/`load`), driver_id / truck_id / trailer_id / load_id (exactly one, composite FKs), body (1–2000), created_by (always the writer, no FK), created_at, deleted_at, deleted_by
 — read and insert by whoever sees the record (`can_see_comment_target`); no update or delete; `delete_comment(id)` (owner only) hides it; audited.
 
+### Issues (`0014a_issues`, PRODUCT_SPEC.md §4.9)
+**issues**: id, organization_id, issue_number (ISS-…, counter), asset_type, truck_id / trailer_id, title, description, priority (`critical`/`high`/`medium`/`low`), status (`open`/`resolved`/`dismissed`), reported_by, reported_on, odometer, work_order_id, resolved_at, resolved_by, resolution_note
+— read and insert by whoever sees the asset (`can_see_issue_asset`); maintenance editors edit text/priority while open; status only via `resolve_issue`, `dismiss_issue` (reason), `reopen_issue`, `link_issue_work_order`; closing a work order resolves its issues, voiding reopens them (trigger); audited; never deleted.
+
 ### Drivers
 **drivers**: id, organization_id, first_name, last_name, phone, email, driver_type (`company`/`owner_operator`/`team`), hire_date, status (`active`/`inactive`/`terminated`), cdl_number, cdl_state, cdl_class (`A`/`B`/`C`), cdl_expires_on, medical_card_expires_on, default_truck_id, default_trailer_id (0004i), dispatcher_id (0011a, a member; set only through `set_driver_dispatcher`), route_type (`otr`/`regional`/`local`), endorsements text[] (H N P S T X), restrictions text[] (E K L M N O V Z), mvr_checked_on, psp_checked_on, clearinghouse_checked_on, hazmat_expires_on, twic_expires_on, passport_expires_on (0012a), tax_classification (`w2`/`1099`, 0012b), emergency_contact_name, emergency_contact_phone, notes, archived_at — CDL unique per (org, state, number) among non-archived
 
@@ -327,6 +331,7 @@ One user per role in Lakeside; one owner in Prairie Haul. Lakeside also has a se
 11b. `0011b_leaders_manage_team` — team leaders take and release dispatchers ✅
 11c. `0011c_load_event_dispatcher` — load history kind `dispatcher_change` ✅
 11d. `0011d_load_dispatcher` — `loads.dispatcher_id`, load visibility per dispatcher, `set_load_dispatcher`, `assignment_candidates` ✅
+14a. `0014a_issues` — issues on trucks and trailers, linked to work orders ✅
 13b. `0013b_comments` — comments on drivers, trucks, trailers, loads ✅
 13a. `0013a_driver_dq_documents` — driver document types psp, clearinghouse, road_test, employment_verification ✅
 12b. `0012b_driver_tax_classification` — W-2 or 1099 ✅

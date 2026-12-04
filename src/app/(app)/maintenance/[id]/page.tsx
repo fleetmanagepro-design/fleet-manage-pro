@@ -22,6 +22,8 @@ import { WorkOrderStatusPill } from "@/modules/maintenance/components/work-order
 import { LINE_TYPE_LABELS, WORK_ORDER_TYPE_LABELS } from "@/modules/maintenance/labels";
 import { canEditMaintenance } from "@/modules/maintenance/permissions";
 import { getWorkOrder } from "@/modules/maintenance/queries";
+import { listIssues } from "@/modules/maintenance/issue-queries";
+import { IssueStatusPill } from "@/modules/maintenance/components/issue-bits";
 
 export const metadata = { title: "Work order · Fleet Manage Pro" };
 
@@ -71,6 +73,9 @@ async function WorkOrder({ params }: Pick<PageProps<"/maintenance/[id]">, "param
           <SectionCard title="Work">
             <p className="text-sm whitespace-pre-line">{wo.description}</p>
             {wo.notes && <p className="mt-3 text-sm whitespace-pre-line text-muted-foreground">{wo.notes}</p>}
+            <Suspense fallback={null}>
+              <FixesIssues organizationId={active.organizationId} workOrderId={wo.id} />
+            </Suspense>
           </SectionCard>
 
           <SectionCard title="Parts, labor and fees" description={open ? "Lines can change while the work order is open." : undefined}>
@@ -148,5 +153,23 @@ async function WorkOrder({ params }: Pick<PageProps<"/maintenance/[id]">, "param
         </div>
       </div>
     </div>
+  );
+}
+
+/** The issues this work order fixes (0014a): closing it resolves them. */
+async function FixesIssues({ organizationId, workOrderId }: { organizationId: string; workOrderId: string }) {
+  const issues = await listIssues(organizationId, { workOrderId });
+  if (issues.length === 0) return null;
+  return (
+    <ul className="mt-3 grid gap-1 border-t pt-3 text-sm" data-testid="wo-issues">
+      {issues.map((i) => (
+        <li key={i.id} className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground">Fixes</span>
+          <Link href={`/maintenance/issues/${i.id}`} className="font-medium hover:underline">{i.issue_number}</Link>
+          <span>{i.title}</span>
+          <IssueStatusPill status={i.status} />
+        </li>
+      ))}
+    </ul>
   );
 }

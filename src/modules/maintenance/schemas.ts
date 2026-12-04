@@ -175,3 +175,19 @@ export const tireEventSchema = z.object({
   costCents: optionalDollarsAsCents,
   note: optionalText(500),
 }).refine((d) => d.type !== "tread_check" || d.tread32nds !== undefined, { error: "Enter the tread depth", path: ["tread32nds"] });
+
+// ---------------------------------------------------------------------------
+// Issues (0014a)
+// ---------------------------------------------------------------------------
+
+const issueFields = {
+  title: z.string().trim().min(1, { error: "Say what's wrong" }).max(200, { error: "Keep it under 200 characters" }),
+  description: optionalText(2000),
+  priority: z.enum(["critical", "high", "medium", "low"], { error: "Choose a priority" }),
+  odometer: optionalMeterValue,
+};
+
+export const reportIssueSchema = z.object({ asset: assetRef, ...issueFields });
+export const updateIssueSchema = z.object({ id: z.uuid(), ...issueFields });
+export const issueIdSchema = z.object({ id: z.uuid() });
+export const closeIssueSchema = z.object({ id: z.uuid(), note: optionalText(1000) });

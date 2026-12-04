@@ -570,3 +570,21 @@ update public.loads l set dispatcher_id = '10000000-0000-4000-8000-000000000003'
 where l.organization_id = 'a0000000-0000-4000-8000-000000000001' and l.dispatcher_id is null
   and l.customer_reference is distinct from 'OPEN-4471'
   and not exists (select 1 from public.load_drivers ld where ld.load_id = l.id);
+
+-- Issues (0014a): two open defects reported by dispatch and the shop, one dismissed.
+insert into public.issues (organization_id, asset_type, truck_id, title, description, priority, reported_by, reported_on, odometer)
+select 'a0000000-0000-4000-8000-000000000001', 'truck', t.id, 'Check engine light on',
+  'Driver reports the light came on near Gary, IN. Truck runs normal.', 'high', '10000000-0000-4000-8000-000000000003',
+  current_date - 2, null
+from public.trucks t where t.organization_id = 'a0000000-0000-4000-8000-000000000001' and t.unit_number = '103';
+insert into public.issues (organization_id, asset_type, trailer_id, title, description, priority, reported_by, reported_on)
+select 'a0000000-0000-4000-8000-000000000001', 'trailer', t.id, 'Right rear marker light out', null, 'low',
+  '10000000-0000-4000-8000-000000000004', current_date - 5
+from public.trailers t where t.organization_id = 'a0000000-0000-4000-8000-000000000001' and t.unit_number = '5302';
+insert into public.issues (organization_id, asset_type, truck_id, title, priority, reported_by, reported_on)
+select 'a0000000-0000-4000-8000-000000000001', 'truck', t.id, 'Squeaky seat', 'low', '10000000-0000-4000-8000-000000000003',
+  current_date - 20
+from public.trucks t where t.organization_id = 'a0000000-0000-4000-8000-000000000001' and t.unit_number = '107';
+update public.issues set status = 'dismissed', resolved_at = now() - interval '18 days',
+  resolved_by = '10000000-0000-4000-8000-000000000004', resolution_note = 'Seat is fine; driver adjusted it.'
+where title = 'Squeaky seat';
