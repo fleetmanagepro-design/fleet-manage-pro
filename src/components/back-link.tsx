@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "cn";
 
 // True once the user has moved between pages inside the app in this tab (a full page load starts over).
@@ -24,9 +24,13 @@ export function NavigationTracker() {
  */
 export function BackLink({ fallback, className }: { fallback: string; className?: string }) {
   const router = useRouter();
+  // Until the page is interactive Back is a plain link to `fallback`; data-ready marks when it can go back in history.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   return (
     <Link
       href={fallback}
+      data-ready={ready ? "true" : undefined}
       className={cn("text-sm text-muted-foreground hover:underline", className)}
       onClick={(ev) => {
         if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return; // new tab/window: plain link
