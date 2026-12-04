@@ -55,3 +55,24 @@ export function maintenanceSummary(workOrders: readonly CostedWorkOrder[]) {
     downtimeDays: Math.round(closed.reduce((s, w) => s + (w.downtime_days ?? 0), 0) * 10) / 10,
   };
 }
+
+export type VendorWorkOrder = { vendor_id: string | null; status: WorkOrderStatus; totalCents: Cents; opened_on: string };
+export type VendorStats = { workOrders: number; open: number; spentCents: Cents; lastOn: string | null };
+
+/**
+ * Per vendor: work orders sent there (voided ones don't count), how many are still open, what the closed ones cost
+ * (same rule as an asset's maintenance cost) and when the last one was opened.
+ */
+export function vendorStats(workOrders: readonly VendorWorkOrder[]): Map<string, VendorStats> {
+  const out = new Map<string, VendorStats>();
+  for (const w of workOrders) {
+    if (!w.vendor_id || w.status === "voided") continue;
+    const s = out.get(w.vendor_id) ?? { workOrders: 0, open: 0, spentCents: 0, lastOn: null };
+    s.workOrders += 1;
+    if (w.status === "open") s.open += 1;
+    if (w.status === "closed") s.spentCents = sumCents([s.spentCents, w.totalCents]);
+    if (!s.lastOn || w.opened_on > s.lastOn) s.lastOn = w.opened_on;
+    out.set(w.vendor_id, s);
+  }
+  return out;
+}

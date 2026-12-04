@@ -416,6 +416,15 @@ Default PM templates (editable): truck oil & filter service, truck annual inspec
 - Maintenance CPM per asset is computed from closed work orders and tire costs.
 - Tire history shows every position and asset the tire has been on.
 
+**Menu and vendors** (decisions of 12/04/2026)
+- The menu has a **Safety** group (Drivers, Trucks, Trailers: Safety enters and keeps them) and a **Fleet** group for
+  maintenance with submenus, Fleetio-style: Assets › Trucks, Trailers (the same pages as under Safety); Services ›
+  Work orders, PM schedule, PM templates; Tires; Vendors. Grouping by team makes it easier later to decide which
+  members see what. Entries are added as their modules are built (Issues, Inspections, Fuel, Warranties, Insurances,
+  Carrier terminals, Reports); Parts & inventory stays out (not a shop system, decision of 11/30/2026).
+- Vendors page: every vendor with its work orders (link to the filtered list), open ones, what was spent (closed work
+  orders only) and the last visit; add, edit, archive / restore.
+
 ### 4.10 Invoicing & receivables
 - Invoice created from one load (MVP; multi-load invoices later).
 - Invoice #, date, due date (from customer terms), line items from load revenue, PDF generated with company info.

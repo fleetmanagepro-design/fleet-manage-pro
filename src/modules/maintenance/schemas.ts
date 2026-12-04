@@ -81,6 +81,8 @@ export const voidWorkOrderSchema = z.object({
   reason: z.string().trim().min(1, { error: "Say why it is voided" }).max(500, { error: "Keep it under 500 characters" }),
 });
 
+export const vendorIdSchema = z.object({ id: z.uuid() });
+
 export const vendorSchema = z.object({
   name: z.string().trim().min(1, { error: "Enter the vendor's name" }).max(120, { error: "Keep it under 120 characters" }),
   phone: optionalText(40),

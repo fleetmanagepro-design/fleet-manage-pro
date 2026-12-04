@@ -9,7 +9,9 @@ const shown = (page: Page) => page.locator("main").filter({ visible: true });
 test("maintenance opens a work order with a new vendor, adds lines, closes it; the truck goes in and out of the shop", async ({ page }) => {
   const vendor = `Will County Truck Repair ${Date.now()}`;
   await signInAs(page, "shop@lakesidefreight.test");
-  await nav(page).getByRole("link", { name: "Maintenance" }).click();
+  // Fleet → Services → Work orders (12/04/2026 menu)
+  await nav(page).getByRole("button", { name: "Services" }).click();
+  await nav(page).getByRole("link", { name: "Work orders" }).click();
   await page.getByRole("link", { name: "New work order" }).click();
 
   // exact labels: the list page stays mounted (hidden) with "Filter by …" selects
@@ -77,7 +79,9 @@ test("maintenance opens a work order with a new vendor, adds lines, closes it; t
 
 test("dispatchers see maintenance but can't open work orders", async ({ page }) => {
   await signInAs(page, "dispatch@lakesidefreight.test");
-  await nav(page).getByRole("link", { name: "Maintenance" }).click();
+  // Fleet → Services → Work orders (12/04/2026 menu)
+  await nav(page).getByRole("button", { name: "Services" }).click();
+  await nav(page).getByRole("link", { name: "Work orders" }).click();
   await expect(page.getByRole("heading", { name: "Maintenance", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "New work order" })).toHaveCount(0);
   await page.goto("/maintenance/new");

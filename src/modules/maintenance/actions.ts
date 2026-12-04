@@ -20,6 +20,7 @@ import {
   lineIdSchema,
   lineSchema,
   updateWorkOrderSchema,
+  vendorIdSchema,
   vendorSchema,
   voidWorkOrderSchema,
 } from "./schemas";
@@ -224,6 +225,52 @@ export async function createVendor(input: unknown): Promise<CreateVendorResult> 
     return { ok: false, message: UNEXPECTED };
   }
   return { ok: true, vendor: data };
+}
+
+/** The Vendors page: add a vendor (no id) or edit one. */
+export async function saveVendor(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = vendorSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const id = formData.get("id");
+  const v = parsed.data;
+  const columns = {
+    name: v.name, phone: v.phone ?? null, email: v.email ?? null, city: v.city ?? null, state: v.state ?? null,
+    notes: v.notes ?? null,
+  };
+  const supabase = await createClient();
+  const { error } = typeof id === "string" && id
+    ? await supabase.from("vendors").update(columns).eq("organization_id", ctx.active.organizationId).eq("id", id)
+    : await supabase.from("vendors").insert({ organization_id: ctx.active.organizationId, ...columns });
+  if (error) {
+    if (error.code === "23505") return fieldError("name", "A vendor with this name already exists.", formData);
+    if (error.code === "42501") return errorState(NO_PERMISSION, formData);
+    logError("saveVendor", error);
+    return errorState(UNEXPECTED, formData);
+  }
+  refresh();
+  return { status: "success", message: id ? "Vendor saved." : `${v.name} added.` };
+}
+
+/** Archive a vendor (it stays on its work orders) or bring it back. */
+export async function setVendorArchived(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION);
+  const parsed = vendorIdSchema.safeParse({ id: formData.get("id") });
+  if (!parsed.success) return errorState(UNEXPECTED);
+  const archive = formData.get("archive") === "1";
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("vendors")
+    .update({ archived_at: archive ? new Date().toISOString() : null })
+    .eq("organization_id", ctx.active.organizationId).eq("id", parsed.data.id).select("id");
+  if (error) {
+    logError("setVendorArchived", error);
+    return errorState(UNEXPECTED);
+  }
+  if (!data?.length) return errorState(NO_PERMISSION);
+  refresh();
+  return { status: "success", message: archive ? "Vendor archived." : "Vendor restored." };
 }
 
 // ---------------------------------------------------------------------------
