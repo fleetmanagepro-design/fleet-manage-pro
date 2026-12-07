@@ -255,6 +255,10 @@ Status of the MVP build. Updated at the end of every task.
 - Next: Insurances → Carrier terminals; Fuel and Reports need expenses (Task 5). Warranty claim workflow (submitted /
   approved / paid back) if the owner wants it.
 
+### Security: rule for bank account changes (12/07/2026)
+- PRODUCT_SPEC §4.16: a changed bank account needs a second member's approval (or a call-back), no payment to it until
+  approved, email to the old address, last 4 digits only, audited. Applies when payouts are built.
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).

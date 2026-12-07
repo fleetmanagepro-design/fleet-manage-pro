@@ -530,8 +530,21 @@ Templates for trucks, trailers, drivers, customers, expenses. Preview with valid
 - Comments can't be edited. Only an owner can delete a comment; it is hidden for everyone, kept in the database and
   the deletion is in the audit log.
 
+### 4.16 Bank accounts (rule decided 12/07/2026; nothing is stored yet)
+The app doesn't store bank accounts today. When it does (driver or owner-operator payouts, carrier or factoring
+payment details), changing where money goes is the most common fraud in trucking, so:
+- A new or changed bank account is **pending** until a **second member** with the right permission approves it (not
+  the person who entered it), or the owner confirms it after calling the payee on a phone number already on file
+  (never one given in the change request).
+- No payment goes to a pending account; payments keep going to the old one, or wait.
+- The change is announced by email to the **old** address on file (and the company owners), saying what changed,
+  when and by whom, without showing the full account number.
+- Only the last 4 digits are ever shown; every change and approval is in the audit log; accounts are never
+  hard-deleted.
+
 ## 5. Non-functional requirements
 - **Security**: RLS on all tables; role checks server-side; audit log for create/update/void on financial and asset records; HTTPS only.
+  Bank account changes follow §4.16. Packages are kept free of known vulnerabilities (Dependabot, `npm audit` in CI).
 - **Performance**: list pages < 1.5 s, dashboard < 2 s at 50 trucks / 2 years of data.
 - **Reliability**: daily database backups (Supabase), tested restore procedure before first paying customer.
 - **Data ownership**: owner can export all data as CSV at any time.
