@@ -103,3 +103,10 @@ export const revokeInvitationSchema = z.object({ invitationId: z.uuid() });
 export const switchOrganizationSchema = z.object({ organizationId: z.uuid() });
 
 export const acceptInvitationSchema = z.object({ token: z.string().min(20).max(200) });
+
+/** Two-step sign-in (0016a): the 6-digit code from the authenticator app. */
+export const mfaCodeSchema = z.object({
+  code: z.string().trim().transform((v) => v.replace(/\s+/g, "")).pipe(z.string().regex(/^\d{6}$/, { error: "Enter the 6-digit code" })),
+  factorId: z.uuid().optional(),
+  next: z.string().optional(),
+});

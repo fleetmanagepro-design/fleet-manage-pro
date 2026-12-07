@@ -44,6 +44,13 @@ select gen_random_uuid(), id, id::text, 'email',
 from auth.users
 where email like '%.test';
 
+-- Two-step sign-in (0016a): owners and admins have an authenticator app set up. In a local authenticator app, add the
+-- key JBSWY3DPEHPK3PXP (or let tests/e2e/support/totp.ts compute the code). Local development only.
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+select gen_random_uuid(), id, 'Authenticator app', 'totp', 'verified', now(), now(), 'JBSWY3DPEHPK3PXP'
+from auth.users
+where email in ('owner@lakesidefreight.test', 'admin@lakesidefreight.test', 'owner@prairiehaul.test');
+
 -- ---------------------------------------------------------------------------
 -- Organizations
 -- ---------------------------------------------------------------------------

@@ -1274,6 +1274,12 @@ isOneToOne: false
 "member_permissions":
 { Args: { "p_org": string,"p_user": string }; Returns: (string)[]
                            },
+"mfa_required":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"mfa_satisfied":
+{ Args: { "org": string }; Returns: boolean
+                           },
 "mount_tire":
 { Args: { "p_asset": string,"p_kind": Database["public"]['Enums']["asset_type"],"p_miles"?: number,"p_on": string,"p_position": string,"p_tire": string }; Returns: undefined
                            },

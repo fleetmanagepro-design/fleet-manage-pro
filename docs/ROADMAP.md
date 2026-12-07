@@ -255,6 +255,13 @@ Status of the MVP build. Updated at the end of every task.
 - Next: Insurances → Carrier terminals; Fuel and Reports need expenses (Task 5). Warranty claim workflow (submitted /
   approved / paid back) if the owner wants it.
 
+### Security: two-step sign-in for owners and admins (`0016a`, 12/07/2026)
+- Owners and admins set up an authenticator app (QR code or key) and enter its code at every sign-in (`/mfa`).
+- Enforced by the database (`has_permission` / `is_org_owner` need `aal2` for owners and admins) and by the app
+  (pages redirect to `/mfa`, actions refuse).
+- Seeded owners and admins have the key `JBSWY3DPEHPK3PXP` locally; e2e computes the code.
+- Later: self-service reset for a lost phone, optional two-step sign-in for other roles.
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).

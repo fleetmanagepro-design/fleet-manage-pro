@@ -80,7 +80,12 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
     if (error.code !== "invalid_credentials") logError("signIn", error);
     return errorState("Incorrect email or password.", formData);
   }
-  redirect(safeNextPath(parsed.data.next, SITE));
+  const next = safeNextPath(parsed.data.next, SITE);
+  // Owners and admins enter a code from their authenticator app next (0016a).
+  const { data: needsCode, error: mfaError } = await supabase.rpc("mfa_required");
+  if (mfaError) logError("signIn.mfaRequired", mfaError);
+  if (needsCode || mfaError) redirect(`/mfa?next=${encodeURIComponent(next)}`);
+  redirect(next);
 }
 
 export async function signUp(_prev: ActionState, formData: FormData): Promise<ActionState> {
