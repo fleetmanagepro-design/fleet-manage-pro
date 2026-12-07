@@ -9,6 +9,7 @@ import { listPmRows } from "@/modules/maintenance/pm-queries";
 import { listVendors, workOrderAssetOptions } from "@/modules/maintenance/queries";
 import { getIssue } from "@/modules/maintenance/issue-queries";
 import { z } from "zod";
+import { groupWarranties, listWarranties } from "@/modules/maintenance/warranty-queries";
 
 export const metadata = { title: "New work order · Fleet Manage Pro" };
 
@@ -24,8 +25,9 @@ async function NewWorkOrder({ searchParams }: Pick<PageProps<"/maintenance/new">
   const { active } = await requirePermission("maintenance.edit");
   const sp = await searchParams;
   const today = todayIn(active.timezone);
-  const [assets, vendors, pm] = await Promise.all([
+  const [assets, vendors, pm, warranties] = await Promise.all([
     workOrderAssetOptions(active.organizationId), listVendors(active.organizationId), listPmRows(active.organizationId, today),
+    listWarranties(active.organizationId, today),
   ]);
   const wanted = typeof sp.asset === "string" ? sp.asset : undefined;
   // From "Create work order" on an issue: the issue's asset and problem, linked once saved (0014a).
@@ -46,7 +48,7 @@ async function NewWorkOrder({ searchParams }: Pick<PageProps<"/maintenance/new">
       <SectionCard title="Work order">
         <WorkOrderForm assets={assets} defaultAsset={assets.some((a) => a.value === wanted) ? wanted : undefined}
           vendors={vendors.map((v) => ({ id: v.id, name: v.name }))} today={today} canAddVendor
-          pmByAsset={pmByAsset} defaultPm={typeof sp.pm === "string" ? sp.pm : undefined} issue={fromIssue} />
+          pmByAsset={pmByAsset} warrantiesByAsset={groupWarranties(warranties)} defaultPm={typeof sp.pm === "string" ? sp.pm : undefined} issue={fromIssue} />
       </SectionCard>
     </div>
   );

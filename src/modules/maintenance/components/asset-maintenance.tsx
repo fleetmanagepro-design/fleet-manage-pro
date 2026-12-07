@@ -14,6 +14,11 @@ import { WorkOrderTable } from "./work-order-table";
 import { listIssues } from "../issue-queries";
 import { IssuePriorityPill } from "./issue-bits";
 import { ReportIssueForm } from "./issue-forms";
+import { listVendors } from "../queries";
+import { WARRANTY_COVERAGE_LABELS } from "../warranties";
+import { listWarranties } from "../warranty-queries";
+import { WarrantyStatusPill, warrantyLeftText, warrantyLimitText } from "./warranty-bits";
+import { WarrantyForm } from "./warranty-forms";
 
 /** The Maintenance tab of a truck or trailer: what it cost and every work order. */
 export async function AssetMaintenance({ organizationId, permissions, kind, id, readOnly, today }: {
@@ -46,6 +51,8 @@ export async function AssetMaintenance({ organizationId, permissions, kind, id, 
         ))}
       </div>
       <AssetIssues organizationId={organizationId} kind={kind} id={id} readOnly={readOnly} />
+      <AssetWarranties organizationId={organizationId} kind={kind} id={id} today={today}
+        canEdit={canEditMaintenance(permissions) && !readOnly} />
       <AssetTires organizationId={organizationId} kind={kind} id={id} canEdit={canEditMaintenance(permissions) && !readOnly} today={today} />
       <Card>
         <CardHeader>
@@ -104,6 +111,48 @@ async function AssetIssues({ organizationId, kind, id, readOnly }: {
           <details>
             <summary className="cursor-pointer text-sm text-muted-foreground underline">Report an issue</summary>
             <div className="mt-2 max-w-2xl"><ReportIssueForm asset={`${kind}:${id}`} /></div>
+          </details>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Warranties on this truck or trailer (0015a): what is covered now, and a quick way to add one. */
+async function AssetWarranties({ organizationId, kind, id, today, canEdit }: {
+  organizationId: string; kind: AssetKind; id: string; today: string; canEdit: boolean;
+}) {
+  const [all, vendors] = await Promise.all([
+    listWarranties(organizationId, today, { asset: { kind, id } }),
+    canEdit ? listVendors(organizationId) : Promise.resolve([]),
+  ]);
+  const rows = all.filter((w) => w.status !== "voided");
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Warranties</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No warranties on this {kind}.</p>
+        ) : (
+          <ul className="grid gap-2 text-sm">
+            {rows.map((w) => (
+              <li key={w.id} className="flex flex-wrap items-center gap-2" data-testid={`asset-warranty-${w.coverage}`}>
+                <Link href={`/maintenance/warranties/${w.id}`} className="font-medium hover:underline">{WARRANTY_COVERAGE_LABELS[w.coverage]}</Link>
+                <WarrantyStatusPill status={w.status} />
+                <span className="text-muted-foreground">{warrantyLimitText(w)}</span>
+                {warrantyLeftText(w) && <span className="text-muted-foreground">· {warrantyLeftText(w)}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {canEdit && (
+          <details>
+            <summary className="cursor-pointer text-sm text-muted-foreground underline">Add warranty</summary>
+            <div className="mt-2 max-w-3xl">
+              <WarrantyForm asset={`${kind}:${id}`} today={today} vendors={vendors.map((v) => ({ id: v.id, name: v.name }))} canAddVendor />
+            </div>
           </details>
         )}
       </CardContent>

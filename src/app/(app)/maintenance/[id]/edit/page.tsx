@@ -9,6 +9,7 @@ import { WorkOrderForm } from "@/modules/maintenance/components/work-order-form"
 import { groupPm } from "@/modules/maintenance/pm-options";
 import { getWorkOrder, listVendors } from "@/modules/maintenance/queries";
 import { listPmRows } from "@/modules/maintenance/pm-queries";
+import { groupWarranties, listWarranties } from "@/modules/maintenance/warranty-queries";
 
 export const metadata = { title: "Edit work order · Fleet Manage Pro" };
 
@@ -27,9 +28,11 @@ async function EditWorkOrder({ params }: Pick<PageProps<"/maintenance/[id]/edit"
   if (!wo || wo.status !== "open") notFound();
   // Keep an archived vendor selectable if this work order already names it.
   const today = todayIn(active.timezone);
-  const [allVendors, pm] = await Promise.all([
+  const asset = { kind: wo.asset_type as "truck" | "trailer", id: (wo.truck_id ?? wo.trailer_id)! };
+  const [allVendors, pm, warranties] = await Promise.all([
     listVendors(active.organizationId, true),
-    listPmRows(active.organizationId, today, { kind: wo.asset_type as "truck" | "trailer", id: (wo.truck_id ?? wo.trailer_id)! }),
+    listPmRows(active.organizationId, today, asset),
+    listWarranties(active.organizationId, today, { asset }),
   ]);
   const vendors = allVendors.filter((v) => !v.archived_at || v.id === wo.vendor_id);
   return (
@@ -41,7 +44,7 @@ async function EditWorkOrder({ params }: Pick<PageProps<"/maintenance/[id]/edit"
       </div>
       <SectionCard title="Work order">
         <WorkOrderForm saved={wo} vendors={vendors.map((v) => ({ id: v.id, name: v.name }))} today={today} canAddVendor
-          pmByAsset={groupPm(pm)} />
+          pmByAsset={groupPm(pm)} warrantiesByAsset={groupWarranties(warranties)} />
       </SectionCard>
     </div>
   );

@@ -10,17 +10,18 @@ import { initialActionState } from "@/lib/action-state";
 import { createWorkOrder, updateWorkOrder } from "../actions";
 import { WORK_ORDER_TYPES, WORK_ORDER_TYPE_LABELS } from "../labels";
 import { VendorPicker } from "./vendor-picker";
+import type { WarrantyOption } from "../warranty-queries";
 
 type Saved = {
   id: string; wo_type: string; opened_on: string; odometer_at_service: number | null; vendor_id: string | null;
   in_house: boolean; description: string; notes: string | null; pm_schedule_id: string | null; asset_type: string;
-  truck_id: string | null; trailer_id: string | null;
+  truck_id: string | null; trailer_id: string | null; warranty_id: string | null; warranty_claim_number: string | null;
 };
 
 type PmOption = { id: string; name: string };
 
 /** Open a work order (`assets` given) or edit an open one (`saved` given). */
-export function WorkOrderForm({ assets, defaultAsset, defaultPm, pmByAsset, vendors, today, saved, canAddVendor, issue }: {
+export function WorkOrderForm({ assets, defaultAsset, defaultPm, pmByAsset, warrantiesByAsset, vendors, today, saved, canAddVendor, issue }: {
   assets?: { value: string; label: string }[];
   defaultAsset?: string;
   /** The issue this work order fixes (from "Create work order" on an issue): linked once saved. */
@@ -29,6 +30,8 @@ export function WorkOrderForm({ assets, defaultAsset, defaultPm, pmByAsset, vend
   defaultPm?: string;
   /** PM services of each asset, keyed like the asset picker ("truck:<id>"). */
   pmByAsset: Record<string, PmOption[]>;
+  /** Warranties of each asset (not voided), keyed like the asset picker: warns before paying for a covered repair. */
+  warrantiesByAsset: Record<string, WarrantyOption[]>;
   vendors: { id: string; name: string }[];
   today: string;
   saved?: Saved;
@@ -42,6 +45,10 @@ export function WorkOrderForm({ assets, defaultAsset, defaultPm, pmByAsset, vend
   const [asset, setAsset] = useState(v?.asset ?? defaultAsset ?? savedAsset ?? "");
   const [woType, setWoType] = useState(v?.woType ?? saved?.wo_type ?? (defaultPm ? "preventive" : "repair"));
   const pmOptions = pmByAsset[asset] ?? [];
+  const warranties = warrantiesByAsset[asset] ?? [];
+  const covering = warranties.filter((w) => w.covers);
+  const [warrantyId, setWarrantyId] = useState(v?.warrantyId ?? saved?.warranty_id ?? "");
+  const chosenWarranty = warranties.some((w) => w.id === warrantyId) ? warrantyId : "";
 
   return (
     <form action={action} className="grid gap-4" noValidate>
@@ -78,6 +85,30 @@ export function WorkOrderForm({ assets, defaultAsset, defaultPm, pmByAsset, vend
         <FormField id="odometer" label="Odometer / hubodometer (mi, optional)" inputMode="decimal" errors={e.odometer}
           defaultValue={v?.odometer ?? (saved?.odometer_at_service != null ? String(saved.odometer_at_service) : "")} />
       </div>
+
+      {covering.length > 0 && (
+        <div role="note" aria-label="Under warranty" className="rounded-lg border border-[var(--tone-amber-fg)]/25 bg-[var(--tone-amber-bg)] px-4 py-3 text-sm">
+          <p className="font-medium">Under warranty: check before paying for this repair.</p>
+          <ul className="mt-1 grid gap-0.5">
+            {covering.map((w) => <li key={w.id}>{w.label}</li>)}
+          </ul>
+        </div>
+      )}
+      {warranties.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField id="warrantyId" label="Warranty repair" errors={e.warrantyId}>
+            <NativeSelect id="warrantyId" name="warrantyId" value={chosenWarranty} onChange={(ev) => setWarrantyId(ev.target.value)}
+              className="w-full">
+              <NativeSelectOption value="">No, we pay</NativeSelectOption>
+              {warranties.map((w) => <NativeSelectOption key={w.id} value={w.id}>{w.label}</NativeSelectOption>)}
+            </NativeSelect>
+          </FormField>
+          {chosenWarranty && (
+            <FormField id="warrantyClaimNumber" label="Claim # (optional)" errors={e.warrantyClaimNumber}
+              defaultValue={v?.warrantyClaimNumber ?? saved?.warranty_claim_number ?? ""} />
+          )}
+        </div>
+      )}
 
       <div className="grid gap-2">
         <VendorPicker vendors={vendors} defaultValue={v?.vendorId ?? saved?.vendor_id ?? undefined} disabled={inHouse}

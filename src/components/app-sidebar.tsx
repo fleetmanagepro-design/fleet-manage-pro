@@ -50,6 +50,7 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
         ] },
       { href: "/maintenance/tires", label: "Tires", icon: "tires", needs: "maintenance.view" },
       { href: "/maintenance/vendors", label: "Vendors", icon: "vendors", needs: "maintenance.view" },
+      { href: "/maintenance/warranties", label: "Warranties", icon: "warranties", needs: "maintenance.view" },
     ],
   },
   { title: "Finance", items: [{ href: "/statements", label: "Driver pay", icon: "pay", needs: "pay.view" }] },

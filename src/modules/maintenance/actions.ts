@@ -27,6 +27,9 @@ import {
   updateIssueSchema,
   issueIdSchema,
   closeIssueSchema,
+  createWarrantySchema,
+  updateWarrantySchema,
+  voidWarrantySchema,
   vendorSchema,
   voidWorkOrderSchema,
 } from "./schemas";
@@ -62,6 +65,8 @@ function dbError(action: string, error: PostgrestError, formData?: FormData): Ac
       return fieldError("pmScheduleId", "That PM service belongs to another truck or trailer.", formData);
     case "done_in_future":
       return fieldError("doneOn", "A service can't be recorded in the future.", formData);
+    case "warranty_other_asset":
+      return fieldError("warrantyId", "That warranty is for another truck or trailer, or was voided.", formData);
   }
   if (error.code === "42501") return errorState(NO_PERMISSION, formData);
   if (error.code === "23503") return errorState("That truck, trailer or vendor isn't in this company.", formData);
@@ -92,6 +97,8 @@ export async function createWorkOrder(_prev: ActionState, formData: FormData): P
       description: d.description,
       notes: d.notes ?? null,
       pm_schedule_id: d.pmScheduleId ?? null,
+      warranty_id: d.warrantyId ?? null,
+      warranty_claim_number: d.warrantyId ? (d.warrantyClaimNumber ?? null) : null,
       // assigned by the database
       work_order_number: "",
     })
@@ -126,6 +133,8 @@ export async function updateWorkOrder(_prev: ActionState, formData: FormData): P
       description: d.description,
       notes: d.notes ?? null,
       pm_schedule_id: d.pmScheduleId ?? null,
+      warranty_id: d.warrantyId ?? null,
+      warranty_claim_number: d.warrantyId ? (d.warrantyClaimNumber ?? null) : null,
     })
     .eq("organization_id", ctx.active.organizationId)
     .eq("id", d.id)
@@ -554,4 +563,82 @@ export async function reopenIssue(_prev: ActionState, formData: FormData): Promi
   if (error) return issueDbError("reopenIssue", error);
   refresh();
   return { status: "success", message: "Issue reopened." };
+}
+
+// ---------------------------------------------------------------------------
+// Warranties (0015a)
+// ---------------------------------------------------------------------------
+
+function warrantyDbError(action: string, error: PostgrestError, formData?: FormData): ActionState {
+  switch (error.hint) {
+    case "warranty_locked": return errorState("This warranty is voided and can't be changed.", formData);
+    case "reason_required": return fieldError("reason", "Say why it is voided.", formData);
+  }
+  if (error.code === "42501") return errorState(NO_PERMISSION, formData);
+  if (error.code === "23503") return errorState("That truck, trailer or vendor isn't in this company.", formData);
+  if (error.code === "23514") return errorState("Check the dates and limits: the end can't be before the start.", formData);
+  logError(action, error);
+  return errorState(UNEXPECTED, formData);
+}
+
+type WarrantyData = {
+  coverage: string; description?: string; vendorId?: string; warrantyNumber?: string; startsOn: string;
+  expiresOn?: string; expiresAtMiles?: number; expiresAtHours?: number; notes?: string;
+};
+const warrantyColumns = (d: WarrantyData) => ({
+  coverage: d.coverage,
+  description: d.description ?? null,
+  vendor_id: d.vendorId ?? null,
+  warranty_number: d.warrantyNumber ?? null,
+  starts_on: d.startsOn,
+  expires_on: d.expiresOn ?? null,
+  expires_at_miles: d.expiresAtMiles ?? null,
+  expires_at_hours: d.coverage === "reefer_unit" ? (d.expiresAtHours ?? null) : null,
+  notes: d.notes ?? null,
+});
+
+export async function createWarranty(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = createWarrantySchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const d = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("warranties").insert({
+    organization_id: ctx.active.organizationId,
+    asset_type: d.asset.kind,
+    truck_id: d.asset.kind === "truck" ? d.asset.id : null,
+    trailer_id: d.asset.kind === "trailer" ? d.asset.id : null,
+    ...warrantyColumns(d),
+  }).select("id").single();
+  if (error) return warrantyDbError("createWarranty", error, formData);
+  refresh();
+  return { status: "success", message: "Warranty added.", data: { id: data.id } };
+}
+
+export async function updateWarranty(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = updateWarrantySchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const d = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("warranties").update(warrantyColumns(d))
+    .eq("organization_id", ctx.active.organizationId).eq("id", d.id).select("id");
+  if (error) return warrantyDbError("updateWarranty", error, formData);
+  if (!data?.length) return errorState("This warranty is voided and can't be changed.", formData);
+  refresh();
+  return { status: "success", message: "Warranty saved." };
+}
+
+export async function voidWarranty(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const ctx = await authorizeAction("maintenance.edit");
+  if (!ctx) return errorState(NO_PERMISSION, formData);
+  const parsed = voidWarrantySchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error, formData);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("void_warranty", { p_warranty: parsed.data.id, p_reason: parsed.data.reason });
+  if (error) return warrantyDbError("voidWarranty", error, formData);
+  refresh();
+  return { status: "success", message: "Warranty voided." };
 }

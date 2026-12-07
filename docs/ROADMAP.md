@@ -244,8 +244,16 @@ Status of the MVP build. Updated at the end of every task.
   orders/PM schedule/PM templates, Tires, Vendors); the page you're on is the longest matching link.
 - Vendors page with work orders, open, spent (closed only), last visit; add, edit, archive.
 - `0014a` Issues (12/04/2026): report on a truck or trailer, work order from an issue, closing it resolves the issue.
-- Fleet → Inspections: a "not built yet" page holds its place (owner: later). Next: Warranties / Insurances → Carrier terminals;
-  Fuel and Reports need expenses (Task 5).
+- Fleet → Inspections: a "not built yet" page holds its place (owner: later).
+
+### Warranties (`0015a`, 12/07/2026)
+- Warranties on trucks and trailers: coverage, vendor, #, start, end by date and/or miles (reefer: hours); status
+  computed (Active / Expiring soon / Expired / Not started / Voided); add, edit, void with a reason.
+- Fleet → Warranties list with filters and search, warranty page with its repairs, Warranties card on the asset's
+  Maintenance tab.
+- Work order form warns "Under warranty" and can mark a warranty repair with a claim #.
+- Next: Insurances → Carrier terminals; Fuel and Reports need expenses (Task 5). Warranty claim workflow (submitted /
+  approved / paid back) if the owner wants it.
 
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the

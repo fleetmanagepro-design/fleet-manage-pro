@@ -588,3 +588,25 @@ from public.trucks t where t.organization_id = 'a0000000-0000-4000-8000-00000000
 update public.issues set status = 'dismissed', resolved_at = now() - interval '18 days',
   resolved_by = '10000000-0000-4000-8000-000000000004', resolution_note = 'Seat is fine; driver adjusted it.'
 where title = 'Squeaky seat';
+
+-- Warranties (0015a): engine on 101, base warranty on 103 running out, an expired one on 102, a reefer unit by hours.
+insert into public.vendors (organization_id, name, phone, city, state) values
+  ('a0000000-0000-4000-8000-000000000001', 'Midwest Freightliner Dealer', '(708) 555-0142', 'Chicago', 'IL'),
+  ('a0000000-0000-4000-8000-000000000001', 'Thermo King Chicagoland', '(630) 555-0177', 'Elk Grove Village', 'IL');
+insert into public.warranties (organization_id, asset_type, truck_id, coverage, description, vendor_id, warranty_number,
+  starts_on, expires_on, expires_at_miles)
+select t.organization_id, 'truck', t.id, w.coverage, w.description,
+  (select id from public.vendors where name = 'Midwest Freightliner Dealer'), w.num, current_date - w.age, current_date + w.left_days, w.miles
+from public.trucks t
+join (values
+  ('101', 'engine', 'Extended engine coverage', 'EW-558120', 900, 900, 500000.0),
+  ('103', 'base', 'Factory base warranty', 'BW-771034', 700, 25, null),
+  ('102', 'aftertreatment', 'DPF and SCR', 'AT-330981', 1200, -40, 250000.0)
+) as w(unit, coverage, description, num, age, left_days, miles) on w.unit = t.unit_number
+where t.organization_id = 'a0000000-0000-4000-8000-000000000001';
+insert into public.warranties (organization_id, asset_type, trailer_id, coverage, vendor_id, warranty_number, starts_on,
+  expires_on, expires_at_hours)
+select t.organization_id, 'trailer', t.id, 'reefer_unit', (select id from public.vendors where name = 'Thermo King Chicagoland'),
+  'TK-20931', current_date - 400, current_date + 695, 10000.0
+from public.trailers t
+where t.organization_id = 'a0000000-0000-4000-8000-000000000001' and t.unit_number = '5311';
