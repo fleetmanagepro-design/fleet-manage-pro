@@ -983,6 +983,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"warranties": {
+                  Row: {
+                    "asset_type": Database["public"]['Enums']["asset_type"],"coverage": string,"created_at": string,"created_by": string | null,"description": string | null,"expires_at_hours": number | null,"expires_at_miles": number | null,"expires_on": string | null,"id": string,"notes": string | null,"organization_id": string,"starts_on": string,"trailer_id": string | null,"truck_id": string | null,"updated_at": string,"vendor_id": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"warranty_number": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_type": Database["public"]['Enums']["asset_type"],"coverage": string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"expires_at_hours"?: number | null,"expires_at_miles"?: number | null,"expires_on"?: string | null,"id"?: string,"notes"?: string | null,"organization_id": string,"starts_on": string,"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string,"vendor_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"warranty_number"?: string | null
+                  }
+                  Update: {
+                    "asset_type"?: Database["public"]['Enums']["asset_type"],"coverage"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"expires_at_hours"?: number | null,"expires_at_miles"?: number | null,"expires_on"?: string | null,"id"?: string,"notes"?: string | null,"organization_id"?: string,"starts_on"?: string,"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string,"vendor_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"warranty_number"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "warranties_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "warranties_organization_id_trailer_id_fkey"
+      columns: ["organization_id","trailer_id"]
+isOneToOne: false
+      referencedRelation: "trailers"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "warranties_organization_id_truck_id_fkey"
+      columns: ["organization_id","truck_id"]
+isOneToOne: false
+      referencedRelation: "trucks"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "warranties_organization_id_vendor_id_fkey"
+      columns: ["organization_id","vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["organization_id","id"]
+    }
+                  ]
                 },"work_order_lines": {
                   Row: {
                     "created_at": string,"created_by": string | null,"description": string,"id": string,"line_type": Database["public"]['Enums']["work_order_line_type"],"organization_id": string,"quantity": number,"total_cents": number | null,"unit_cost_cents": number,"work_order_id": string
@@ -1005,14 +1043,14 @@ isOneToOne: false
                   ]
                 },"work_orders": {
                   Row: {
-                    "asset_type": string,"closed_on": string | null,"created_at": string,"created_by": string | null,"description": string,"downtime_days": number | null,"id": string,"in_house": boolean,"notes": string | null,"odometer_at_service": number | null,"opened_on": string,"organization_id": string,"pm_schedule_id": string | null,"status": Database["public"]['Enums']["work_order_status"],"trailer_id": string | null,"truck_id": string | null,"updated_at": string,"vendor_id": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"wo_type": Database["public"]['Enums']["work_order_type"],"work_order_number": string
+                    "asset_type": string,"closed_on": string | null,"created_at": string,"created_by": string | null,"description": string,"downtime_days": number | null,"id": string,"in_house": boolean,"notes": string | null,"odometer_at_service": number | null,"opened_on": string,"organization_id": string,"pm_schedule_id": string | null,"status": Database["public"]['Enums']["work_order_status"],"trailer_id": string | null,"truck_id": string | null,"updated_at": string,"vendor_id": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"warranty_claim_number": string | null,"warranty_id": string | null,"wo_type": Database["public"]['Enums']["work_order_type"],"work_order_number": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "asset_type": string,"closed_on"?: string | null,"created_at"?: string,"created_by"?: string | null,"description": string,"downtime_days"?: number | null,"id"?: string,"in_house"?: boolean,"notes"?: string | null,"odometer_at_service"?: number | null,"opened_on": string,"organization_id": string,"pm_schedule_id"?: string | null,"status"?: Database["public"]['Enums']["work_order_status"],"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string,"vendor_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"wo_type": Database["public"]['Enums']["work_order_type"],"work_order_number": string
+                    "asset_type": string,"closed_on"?: string | null,"created_at"?: string,"created_by"?: string | null,"description": string,"downtime_days"?: number | null,"id"?: string,"in_house"?: boolean,"notes"?: string | null,"odometer_at_service"?: number | null,"opened_on": string,"organization_id": string,"pm_schedule_id"?: string | null,"status"?: Database["public"]['Enums']["work_order_status"],"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string,"vendor_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"warranty_claim_number"?: string | null,"warranty_id"?: string | null,"wo_type": Database["public"]['Enums']["work_order_type"],"work_order_number": string
                   }
                   Update: {
-                    "asset_type"?: string,"closed_on"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"downtime_days"?: number | null,"id"?: string,"in_house"?: boolean,"notes"?: string | null,"odometer_at_service"?: number | null,"opened_on"?: string,"organization_id"?: string,"pm_schedule_id"?: string | null,"status"?: Database["public"]['Enums']["work_order_status"],"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string,"vendor_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"wo_type"?: Database["public"]['Enums']["work_order_type"],"work_order_number"?: string
+                    "asset_type"?: string,"closed_on"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"downtime_days"?: number | null,"id"?: string,"in_house"?: boolean,"notes"?: string | null,"odometer_at_service"?: number | null,"opened_on"?: string,"organization_id"?: string,"pm_schedule_id"?: string | null,"status"?: Database["public"]['Enums']["work_order_status"],"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string,"vendor_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"warranty_claim_number"?: string | null,"warranty_id"?: string | null,"wo_type"?: Database["public"]['Enums']["work_order_type"],"work_order_number"?: string
                   }
                   Relationships: [
                     {
@@ -1044,6 +1082,12 @@ isOneToOne: false
       columns: ["organization_id","vendor_id"]
 isOneToOne: false
       referencedRelation: "vendors"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "work_orders_organization_id_warranty_id_fkey"
+      columns: ["organization_id","warranty_id"]
+isOneToOne: false
+      referencedRelation: "warranties"
       referencedColumns: ["organization_id","id"]
     }
                   ]
@@ -1337,6 +1381,9 @@ isOneToOne: false
                            },
 "void_driver_statement":
 { Args: { "p_reason": string,"p_statement": string }; Returns: undefined
+                           },
+"void_warranty":
+{ Args: { "p_reason": string,"p_warranty": string }; Returns: undefined
                            },
 "void_work_order":
 { Args: { "p_reason": string,"p_work_order": string }; Returns: undefined

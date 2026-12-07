@@ -431,6 +431,22 @@ Default PM templates (editable): truck oil & filter service, truck annual inspec
 - Defects found are only noted on the inspection; an Issue is reported by hand when something needs fixing.
 - An out-of-service finding is only recorded; it doesn't change the truck's or trailer's status.
 
+**Warranties** (decision of 12/07/2026)
+- A warranty on a truck or trailer: what it covers (Base / whole unit, Engine, Aftertreatment, Transmission, Drivetrain,
+  Reefer unit, Tires, Other), a short description, who gives it (dealer or manufacturer, from the vendor list), the
+  warranty #, the start date, and the end: a date and/or a mileage (reefer units also engine hours). Whichever comes
+  first ends it.
+- Status is computed, not stored: Not started, Active, **Expiring soon** (within 60 days, 10,000 miles or 500 hours),
+  Expired, Voided. Miles are measured against the estimated odometer / hubodometer, hours against the last reefer
+  reading; a mileage limit without any reading can't end it.
+- Maintenance readers see them (a dispatcher only on their own trucks); maintenance editors add, edit and void (reason
+  required, kept read-only, never deleted).
+- **Opening or editing a work order** on a truck or trailer with an active warranty shows "Under warranty: check before
+  paying for this repair". The work order can be marked as a **warranty repair** (which warranty, claim #); the
+  warranty page lists its repairs. The full claim workflow (submitted / approved / paid back) is not built.
+- Fleet → Warranties (Active, Expiring soon, Expired, All; search), the warranty page, and a Warranties card on a
+  truck's or trailer's Maintenance tab.
+
 **Menu and vendors** (decisions of 12/04/2026)
 - The menu has a **Safety** group (Drivers, Trucks, Trailers: Safety enters and keeps them) and a **Fleet** group for
   maintenance with submenus, Fleetio-style: Assets › Trucks, Trailers (the same pages as under Safety); Services ›

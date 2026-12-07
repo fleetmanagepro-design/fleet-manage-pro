@@ -24,6 +24,8 @@ import { canEditMaintenance } from "@/modules/maintenance/permissions";
 import { getWorkOrder } from "@/modules/maintenance/queries";
 import { listIssues } from "@/modules/maintenance/issue-queries";
 import { IssueStatusPill } from "@/modules/maintenance/components/issue-bits";
+import { getWarranty } from "@/modules/maintenance/warranty-queries";
+import { WARRANTY_COVERAGE_LABELS } from "@/modules/maintenance/warranties";
 
 export const metadata = { title: "Work order · Fleet Manage Pro" };
 
@@ -129,6 +131,11 @@ async function WorkOrder({ params }: Pick<PageProps<"/maintenance/[id]">, "param
           <SectionCard title="Details">
             <DetailList rows={[
               ["Vendor", wo.in_house ? "In house" : (wo.vendorName ?? "—")],
+              ...(wo.warranty_id ? [["Warranty", (
+                <Suspense key="w" fallback="…">
+                  <WarrantyLink organizationId={active.organizationId} today={today} id={wo.warranty_id} claim={wo.warranty_claim_number} />
+                </Suspense>
+              )] as [string, React.ReactNode]] : []),
               ["Opened", formatCalendarDate(wo.opened_on)],
               ["Closed", wo.closed_on ? formatCalendarDate(wo.closed_on) : "—"],
               [wo.asset_type === "truck" ? "Odometer" : "Hubodometer", wo.odometer_at_service != null ? `${formatMiles(wo.odometer_at_service)} mi` : "—"],
@@ -171,5 +178,17 @@ async function FixesIssues({ organizationId, workOrderId }: { organizationId: st
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The warranty this repair is under (0015a), with the claim number. */
+async function WarrantyLink({ organizationId, today, id, claim }: { organizationId: string; today: string; id: string; claim: string | null }) {
+  const w = await getWarranty(organizationId, today, id);
+  if (!w) return <span>—</span>;
+  return (
+    <span data-testid="wo-warranty">
+      <Link href={`/maintenance/warranties/${w.id}`} className="hover:underline">{WARRANTY_COVERAGE_LABELS[w.coverage]}</Link>
+      {claim ? ` · claim ${claim}` : ""}
+    </span>
   );
 }

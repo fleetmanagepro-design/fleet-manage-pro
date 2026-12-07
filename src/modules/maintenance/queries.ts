@@ -37,6 +37,7 @@ export type WorkOrderFilter = {
   woType?: WorkOrderType;
   asset?: { kind: AssetKind; id: string };
   vendorId?: string;
+  warrantyId?: string;
 };
 
 /** Work orders, newest first. RLS returns nothing to those who may not see maintenance. */
@@ -46,6 +47,7 @@ export async function listWorkOrders(organizationId: string, filter: WorkOrderFi
   if (filter.status) q = q.eq("status", filter.status);
   if (filter.woType) q = q.eq("wo_type", filter.woType);
   if (filter.vendorId) q = q.eq("vendor_id", filter.vendorId);
+  if (filter.warrantyId) q = q.eq("warranty_id", filter.warrantyId);
   if (filter.asset) q = q.eq(filter.asset.kind === "truck" ? "truck_id" : "trailer_id", filter.asset.id);
   const { data, error } = await q.order("opened_on", { ascending: false }).order("created_at", { ascending: false }).limit(500);
   if (error) {

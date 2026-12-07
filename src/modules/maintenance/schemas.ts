@@ -8,6 +8,7 @@ import {
   optionalUsState,
 } from "@/lib/form-fields";
 import { LINE_TYPES, WORK_ORDER_TYPES } from "./labels";
+import { WARRANTY_COVERAGES } from "./warranties";
 
 const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const requiredDate = (label: string) =>
@@ -31,6 +32,8 @@ const workOrderFields = {
   description: z.string().trim().min(1, { error: "Describe the work" }).max(2000, { error: "Keep it under 2000 characters" }),
   notes: optionalText(2000),
   pmScheduleId: z.preprocess(blank, z.uuid().optional()),
+  warrantyId: z.preprocess(blank, z.uuid().optional()),
+  warrantyClaimNumber: optionalText(60),
 };
 
 const vendorOrInHouse = <T extends { vendorId?: string; inHouse: boolean }>(d: T) => !!d.vendorId !== d.inHouse;
@@ -39,10 +42,15 @@ const vendorOrInHouseIssue = { error: "Choose the vendor, or tick “Done in hou
 const pmOnlyPreventive = <T extends { pmScheduleId?: string; woType: string }>(d: T) => !d.pmScheduleId || d.woType === "preventive";
 const pmOnlyPreventiveIssue = { error: "Only a preventive work order services a PM schedule", path: ["pmScheduleId"] };
 
+const claimNeedsWarranty = <T extends { warrantyId?: string; warrantyClaimNumber?: string }>(d: T) => !d.warrantyClaimNumber || !!d.warrantyId;
+const claimNeedsWarrantyIssue = { error: "Choose the warranty this claim is under", path: ["warrantyId"] };
+
 export const createWorkOrderSchema = z.object({ asset: assetRef, ...workOrderFields })
-  .refine(vendorOrInHouse, vendorOrInHouseIssue).refine(pmOnlyPreventive, pmOnlyPreventiveIssue);
+  .refine(vendorOrInHouse, vendorOrInHouseIssue).refine(pmOnlyPreventive, pmOnlyPreventiveIssue)
+  .refine(claimNeedsWarranty, claimNeedsWarrantyIssue);
 export const updateWorkOrderSchema = z.object({ id: z.uuid(), ...workOrderFields })
-  .refine(vendorOrInHouse, vendorOrInHouseIssue).refine(pmOnlyPreventive, pmOnlyPreventiveIssue);
+  .refine(vendorOrInHouse, vendorOrInHouseIssue).refine(pmOnlyPreventive, pmOnlyPreventiveIssue)
+  .refine(claimNeedsWarranty, claimNeedsWarrantyIssue);
 
 /** Quantity: more than zero, up to two decimals. */
 const quantity = z
@@ -191,3 +199,31 @@ export const reportIssueSchema = z.object({ asset: assetRef, ...issueFields });
 export const updateIssueSchema = z.object({ id: z.uuid(), ...issueFields });
 export const issueIdSchema = z.object({ id: z.uuid() });
 export const closeIssueSchema = z.object({ id: z.uuid(), note: optionalText(1000) });
+
+// ---------------------------------------------------------------------------
+// Warranties (0015a)
+// ---------------------------------------------------------------------------
+
+const warrantyFields = {
+  coverage: z.enum(WARRANTY_COVERAGES, { error: "Choose what it covers" }),
+  description: optionalText(300),
+  vendorId: z.preprocess(blank, z.uuid({ error: "Choose a vendor" }).optional()),
+  warrantyNumber: optionalText(60),
+  startsOn: requiredDate("start date"),
+  expiresOn: optionalDate,
+  expiresAtMiles: optionalMeterValue,
+  expiresAtHours: optionalMeterValue,
+  notes: optionalText(1000),
+};
+
+type WarrantyInput = { coverage: string; startsOn: string; expiresOn?: string; expiresAtMiles?: number; expiresAtHours?: number };
+const warrantyRules = <T extends z.ZodType<WarrantyInput>>(s: T) => s
+  .refine((d) => d.expiresOn || d.expiresAtMiles || d.expiresAtHours, {
+    error: "Give the end date, the mileage or both", path: ["expiresOn"],
+  })
+  .refine((d) => !d.expiresOn || d.expiresOn >= d.startsOn, { error: "It can't end before it starts", path: ["expiresOn"] })
+  .refine((d) => !d.expiresAtHours || d.coverage === "reefer_unit", { error: "Hours are for reefer units", path: ["expiresAtHours"] });
+
+export const createWarrantySchema = warrantyRules(z.object({ asset: assetRef, ...warrantyFields }));
+export const updateWarrantySchema = warrantyRules(z.object({ id: z.uuid(), ...warrantyFields }));
+export const voidWarrantySchema = voidWorkOrderSchema;
