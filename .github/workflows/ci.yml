@@ -24,6 +24,10 @@ jobs:
 
       - run: npm ci
 
+      - name: Known vulnerabilities in app packages
+        # Fails on high or critical advisories in what ships to production; dev tools are covered by Dependabot.
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Lint
         run: npm run lint
 
