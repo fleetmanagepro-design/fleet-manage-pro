@@ -271,6 +271,11 @@ Status of the MVP build. Updated at the end of every task.
 - Seeded owners and admins have the key `JBSWY3DPEHPK3PXP` locally; e2e computes the code.
 - Later: self-service reset for a lost phone, optional two-step sign-in for other roles.
 
+### Fleet: VIN auto-fill (12/08/2026)
+- Typing a VIN on the truck/trailer form fills year, make, model (trailers: type when certain, length) from NHTSA vPIC
+  (`decodeVin` action, `fleet.edit` only; parsing in `modules/fleet/vin-decode.ts`, unit-tested). Never overwrites
+  what the user typed; wrong vehicle kind only warns.
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).
