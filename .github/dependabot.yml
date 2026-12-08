@@ -1,0 +1,21 @@
+# Dependabot: GitHub opens a pull request when a package or GitHub Action has a fix or update.
+# Security fixes come as soon as they are published; routine updates once a week, grouped to keep the noise down.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]

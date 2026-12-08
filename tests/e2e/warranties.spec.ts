@@ -19,6 +19,8 @@ const inYears = (n: number) => {
 };
 
 test("the shop adds a warranty, the work order warns and is marked as a warranty repair, then the warranty is voided", async ({ browser }) => {
+  // A unique warranty # keeps a retry from tripping over the warranty an earlier attempt added.
+  const number = `TR-${Date.now().toString().slice(-7)}`;
   const shop = await as(browser, "shop@lakesidefreight.test");
   await nav(shop).getByRole("link", { name: "Warranties" }).click();
   await expect(shop).toHaveURL(/\/maintenance\/warranties$/);
@@ -32,22 +34,22 @@ test("the shop adds a warranty, the work order warns and is marked as a warranty
   const add = shown(shop).getByRole("form", { name: "Add warranty" });
   await add.getByLabel("Truck or trailer").selectOption({ label: "Truck 106 · Peterbilt 579" });
   await add.getByLabel("Covers").selectOption("transmission");
-  await add.getByLabel("Warranty # (optional)").fill("TR-4410");
+  await add.getByLabel("Warranty # (optional)").fill(number);
   await add.getByLabel("Ends on (date)").fill(inYears(3));
   await add.getByLabel("Ends at (miles)").fill("600000");
   await add.getByLabel("Vendor").selectOption({ label: "Midwest Freightliner Dealer" });
   await add.getByRole("button", { name: "Add warranty" }).click();
   await expect(add.getByRole("status")).toHaveText("Warranty added.");
   await shown(shop).getByRole("link", { name: /^Active/ }).click();
-  await expect(shown(shop).getByTestId("warranty-Truck 106-transmission")).toContainText("Active");
+  await expect(shown(shop).getByTestId("warranty-Truck 106-transmission").filter({ hasText: number })).toContainText("Active");
 
   // Opening a work order on the truck warns that it is under warranty.
   await shop.goto("/maintenance/new");
   await shop.getByLabel("Truck or trailer").selectOption({ label: "Truck 106 · Peterbilt 579" });
   const note = shop.getByRole("note", { name: "Under warranty" });
-  await expect(note).toContainText("Transmission · Midwest Freightliner Dealer #TR-4410");
-  await shop.getByLabel("Warranty repair").selectOption({ index: 1 });
-  await expect(shop.getByLabel("Warranty repair").locator("option:checked")).toHaveText(/^Transmission/);
+  await expect(note).toContainText(`Transmission · Midwest Freightliner Dealer #${number}`);
+  const repair = shop.getByLabel("Warranty repair");
+  await repair.selectOption((await repair.locator("option", { hasText: number }).getAttribute("value"))!);
   await shop.getByLabel("Claim # (optional)").fill("CLM-77");
   await shop.getByLabel("Done in house (our own mechanic)").check();
   await shop.getByLabel("Work to do").fill("Transmission slipping in 10th gear");
@@ -57,7 +59,8 @@ test("the shop adds a warranty, the work order warns and is marked as a warranty
 
   // The warranty lists its repairs, and is voided with a reason.
   await shown(shop).getByTestId("wo-warranty").getByRole("link", { name: "Transmission" }).click();
-  await expect(shop.getByRole("heading", { name: /Transmission warranty/ })).toBeVisible();
+  await expect(shop.getByRole("heading", { name: /Transmission warranty/ })).toBeVisible({ timeout: 15_000 });
+  await expect(shown(shop).getByText(number, { exact: true })).toBeVisible();
   await expect(shown(shop).getByRole("cell", { name: "Transmission slipping in 10th gear" })).toBeVisible();
   const voidForm = shown(shop).getByRole("form", { name: "Void warranty" });
   await voidForm.getByRole("button", { name: "Void warranty" }).click();

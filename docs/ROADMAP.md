@@ -255,6 +255,15 @@ Status of the MVP build. Updated at the end of every task.
 - Next: Insurances → Carrier terminals; Fuel and Reports need expenses (Task 5). Warranty claim workflow (submitted /
   approved / paid back) if the owner wants it.
 
+### Security: package updates (12/07/2026)
+- `npm audit fix` (cross-spawn critical, minimatch moderate; both in dev tools only); 0 known vulnerabilities.
+- Dependabot (`.github/dependabot.yml`): weekly grouped updates for npm and GitHub Actions; CI fails on high or
+  critical advisories in production packages.
+
+### Security: rule for bank account changes (12/07/2026)
+- PRODUCT_SPEC §4.16: a changed bank account needs a second member's approval (or a call-back), no payment to it until
+  approved, email to the old address, last 4 digits only, audited. Applies when payouts are built.
+
 ### Security: two-step sign-in for owners and admins (`0016a`, 12/07/2026)
 - Owners and admins set up an authenticator app (QR code or key) and enter its code at every sign-in (`/mfa`).
 - Enforced by the database (`has_permission` / `is_org_owner` need `aal2` for owners and admins) and by the app
