@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { FormField } from "@/components/form-field";
 import { FormMessage } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
@@ -23,6 +23,7 @@ import {
   TRAILER_TYPES,
 } from "../labels";
 import type { Trailer, Truck } from "../queries";
+import { useVinAutofill } from "./vin-autofill";
 
 type Errors = Record<string, string[] | undefined>;
 
@@ -132,13 +133,19 @@ export function TruckForm({ truck }: { truck?: Truck }) {
   const e = state.fieldErrors ?? {};
   const v = initialValues(state.values, truck ? truckToForm(truck) : undefined);
   const cancel = truck ? `/trucks/${truck.id}` : "/trucks";
+  const formRef = useRef<HTMLFormElement>(null);
+  const vin = useVinAutofill(formRef, "truck");
   return (
-    <form action={action} className="grid gap-5" noValidate>
+    <form ref={formRef} action={action} className="grid gap-5" noValidate>
       <FormMessage state={state} />
       {truck && <input type="hidden" name="id" value={truck.id} />}
       <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
         <FormField id="unitNumber" label="Unit #" required defaultValue={v.unitNumber} errors={e.unitNumber} />
-        <FormField id="vin" label="VIN" required autoCapitalize="characters" maxLength={20} defaultValue={v.vin} errors={e.vin} />
+        <div className="grid gap-1">
+          <FormField id="vin" label="VIN" required autoCapitalize="characters" maxLength={20} defaultValue={v.vin} errors={e.vin}
+            onChange={vin.onVinChange} />
+          {vin.message}
+        </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <FormField id="year" label="Year" inputMode="numeric" defaultValue={v.year} errors={e.year} />
@@ -169,13 +176,22 @@ export function TrailerForm({ trailer }: { trailer?: Trailer }) {
   const v = initialValues(state.values, trailer ? trailerToForm(trailer) : undefined);
   const [type, setType] = useState(v.trailerType || "dry_van");
   const cancel = trailer ? `/trailers/${trailer.id}` : "/trailers";
+  const formRef = useRef<HTMLFormElement>(null);
+  // A new trailer's starting type and length are defaults, so the VIN may replace them.
+  const vin = useVinAutofill(formRef, "trailer", trailer ? {} : { trailerType: "dry_van", lengthFt: "53" }, (filled) => {
+    if (filled.trailerType) setType(filled.trailerType);
+  });
   return (
-    <form action={action} className="grid gap-5" noValidate>
+    <form ref={formRef} action={action} className="grid gap-5" noValidate>
       <FormMessage state={state} />
       {trailer && <input type="hidden" name="id" value={trailer.id} />}
       <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
         <FormField id="unitNumber" label="Unit #" required defaultValue={v.unitNumber} errors={e.unitNumber} />
-        <FormField id="vin" label="VIN (optional)" autoCapitalize="characters" maxLength={20} defaultValue={v.vin} errors={e.vin} />
+        <div className="grid gap-1">
+          <FormField id="vin" label="VIN (optional)" autoCapitalize="characters" maxLength={20} defaultValue={v.vin} errors={e.vin}
+            onChange={vin.onVinChange} />
+          {vin.message}
+        </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-4">
         <FormField id="trailerType" label="Type" errors={e.trailerType}>

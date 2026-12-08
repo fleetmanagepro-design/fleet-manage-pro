@@ -308,6 +308,12 @@ Truck detail tabs: Overview (profit, RPM, CPM, maintenance CPM for selected peri
 - Unit numbers are unique per company among non-archived trucks; trucks and trailers have separate numbering (truck 101 and trailer 101 may both exist). VINs are unique among non-archived trucks.
 - Trucks and trailers are never deleted, only archived (history and costs stay). Archiving frees the unit number and VIN.
 - VIN: 17 characters, no I/O/Q (required for trucks, optional for trailers). A wrong check digit is shown as a warning only.
+- **VIN auto-fill (trucks and trailers):** once 17 valid characters are typed, the VIN is looked up in NHTSA's free
+  public decoder (vPIC). It fills year, make and model (trucks), or year, make, type and length (trailers). Only empty
+  fields (or form defaults) are filled; anything the user typed stays, and everything stays editable. Trailer type is
+  filled only when the decoder is certain (flatbed, reefer, step deck); "van" can be dry or reefer, so it is left to
+  the user. A VIN that belongs to the other kind of vehicle fills nothing and shows a warning. If the VIN is unknown
+  or the service is down, the form says so and works by hand.
 - Sold assets are read-only and will not be offered for load assignment. Only an Owner or Admin can mark an asset sold or change a sold status.
 - Dispatchers can change the status of trucks and trailers, nothing else.
 - Inspections: the user enters the date of the last inspection and how long it is valid (3, 6, 9 or 12 months; default 12). The due date is computed from those two and flagged 30 days ahead.

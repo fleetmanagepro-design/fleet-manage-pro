@@ -8,6 +8,7 @@ import { type ActionState, errorState, validationError } from "@/lib/action-stat
 import { authorizeAction } from "@/lib/auth";
 import { todayIn } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
+import { isValidVinFormat, normalizeVin } from "@/lib/vin";
 import { canCorrectReadings, canSetSold } from "./permissions";
 import {
   archiveSchema,
@@ -18,6 +19,7 @@ import {
   trailerSchema,
   truckSchema,
 } from "./schemas";
+import { type VinDecodeResult, type VpicResult, parseVpicResult } from "./vin-decode";
 
 const NO_PERMISSION = "You don't have permission to do that.";
 const UNEXPECTED = "Something went wrong. Please try again.";
@@ -299,4 +301,35 @@ export async function recordReading(_prev: ActionState, formData: FormData): Pro
   revalidatePath(PATH[kind]);
   refresh();
   return { status: "success", message: r.isCorrection ? "Correction saved." : "Reading saved." };
+}
+
+const VPIC_URL = "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues";
+const vinLookupSchema = z.string().transform(normalizeVin).refine(isValidVinFormat);
+
+/**
+ * Looks a VIN up in NHTSA's public vPIC database so the truck/trailer form can fill
+ * year, make and model. Read-only and public data, but still limited to people who
+ * can add or edit equipment.
+ */
+export async function decodeVin(vin: string): Promise<VinDecodeResult> {
+  const ctx = await authorizeAction("fleet.edit");
+  if (!ctx) return { ok: false, reason: "unavailable" };
+  const parsed = vinLookupSchema.safeParse(vin);
+  if (!parsed.success) return { ok: false, reason: "not_found" };
+
+  try {
+    const res = await fetch(`${VPIC_URL}/${parsed.data}?format=json`, {
+      signal: AbortSignal.timeout(8000),
+      headers: { accept: "application/json" },
+    });
+    if (!res.ok) {
+      logError("decodeVin", `vPIC responded ${res.status}`);
+      return { ok: false, reason: "unavailable" };
+    }
+    const body = (await res.json()) as { Results?: VpicResult[] };
+    return parseVpicResult(body.Results?.[0]);
+  } catch (error) {
+    logError("decodeVin", error);
+    return { ok: false, reason: "unavailable" };
+  }
 }
