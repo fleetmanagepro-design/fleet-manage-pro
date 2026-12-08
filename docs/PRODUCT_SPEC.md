@@ -177,6 +177,16 @@ Each module lists screens, key fields, business rules and **acceptance criteria 
   status), drivers and adding documents. Neither may mark assets sold or correct readings, or edit company settings;
   the owner can tick these for them.
 
+**Two-step sign-in** (decided 12/07/2026, `0016a`)
+- Owners and Admins sign in with their password **and** a 6-digit code from an authenticator app (Google
+  Authenticator, Microsoft Authenticator, 1Password, Authy). The first time, the app asks them to set it up (QR code or
+  key) before anything else; after that it asks for the code at every sign-in.
+- The database enforces it: without the code, an owner or admin holds no permission in that company (they see and can
+  change nothing), so a stolen password alone opens nothing.
+- Other roles sign in with the password only (they can be added later).
+- A lost phone is reset by the Fleet Manage Pro team (Supabase dashboard → Authentication → the user → remove the
+  factor) after confirming who is asking; there is no self-service reset yet.
+
 **AC**
 - A user from Org A cannot see, query or modify any record of Org B (verified by automated tests per table).
 - Removing a user immediately revokes access.

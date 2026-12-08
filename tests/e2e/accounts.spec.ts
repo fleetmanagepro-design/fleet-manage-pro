@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { enterMfaCode } from "./support/auth";
 import { waitForEmailLink } from "./support/mailpit";
 
 const PASSWORD = "Correct-Horse-9";
@@ -37,6 +38,17 @@ test("owner signs up, creates an organization, invites a dispatcher who joins", 
   await page.getByLabel("State").selectOption("TX");
   await page.getByLabel("Time zone").selectOption("America/Chicago");
   await page.getByRole("button", { name: "Create organization" }).click();
+
+  // An owner sets up two-step sign-in before anything else (0016a).
+  await expect(page).toHaveURL(/\/mfa$/);
+  await expect(page.getByText("Set up two-step sign-in")).toBeVisible();
+  await page.getByRole("button", { name: "Set up authenticator app" }).click();
+  await expect(page.getByRole("img", { name: "QR code for your authenticator app" })).toBeVisible();
+  const secret = (await page.getByTestId("mfa-secret").textContent())!.trim();
+  await page.getByLabel("6-digit code").fill("000000");
+  await page.getByRole("button", { name: "Turn on two-step sign-in" }).click();
+  await expect(page.getByText("That code didn't work", { exact: true })).toBeVisible();
+  await enterMfaCode(page, secret);
 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("active-org")).toHaveText(orgName);
@@ -101,10 +113,19 @@ test("owner signs up, creates an organization, invites a dispatcher who joins", 
   await expect(page.getByText("This invitation has already been used.")).toBeVisible();
 });
 
-test("signed-out users are sent to sign-in and returned afterwards", async ({ page }) => {
+test("signed-out users are sent to sign-in and returned afterwards; an owner enters the authenticator code", async ({ page }) => {
   await page.goto("/settings/members");
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fsettings%2Fmembers$/);
   await signIn(page, "owner@lakesidefreight.test", "Password123!");
+  // The password alone isn't enough for an owner: the app asks for the code, and nothing opens without it.
+  await expect(page).toHaveURL(/\/mfa\?next=%2Fsettings%2Fmembers$/);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/mfa$/);
+  await page.goto("/mfa?next=%2Fsettings%2Fmembers");
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("That code didn't work", { exact: true })).toBeVisible();
+  await enterMfaCode(page);
   await expect(page).toHaveURL(/\/settings\/members$/);
   await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
   await expect(page.getByTestId("member-dispatch@lakesidefreight.test")).toBeVisible();

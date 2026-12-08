@@ -20,7 +20,7 @@ values
    'authenticated', 'unverified@example.test', '', null, now(), now(), '', '', '', '');
 
 create function pg_temp.login(uid text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   select set_config('role', 'authenticated', true);
 $$;
 

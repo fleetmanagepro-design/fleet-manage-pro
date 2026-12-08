@@ -25,12 +25,29 @@ export type Membership = {
 /** The organization the user is working in, with what they may do there. */
 export type ActiveMembership = Membership & { permissions: PermissionSet };
 
+/**
+ * Two-step sign-in (0016a): owners and admins must enter a code from an authenticator app.
+ * The database enforces it too: without it they hold no permission in that company.
+ */
+export type MfaState = {
+  /** Owner or Admin in any company. */
+  required: boolean;
+  /** This session passed the second step (assurance level aal2). */
+  verified: boolean;
+  /** The user has a verified authenticator app. */
+  enrolled: boolean;
+};
+
 export type SessionContext = {
   user: User;
   memberships: Membership[];
   /** null when the user belongs to no organization yet. */
   active: ActiveMembership | null;
+  mfa: MfaState;
 };
+
+/** True when this session may act as itself: no second step needed, or it was done. */
+export const mfaPassed = (mfa: MfaState) => !mfa.required || mfa.verified;
 
 /**
  * The signed-in user, their memberships and the active organization.
@@ -58,6 +75,17 @@ export const getSessionContext = cache(async (): Promise<SessionContext | null> 
     throw new Error("Could not load your organizations. Please try again.");
   }
 
+  const { data: aal, error: aalError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aalError) {
+    console.error("getSessionContext: failed to read the assurance level", { userId: user.id, error: aalError });
+    throw new Error("Could not check your sign-in. Please try again.");
+  }
+  const mfa: MfaState = {
+    required: (roleRows ?? []).some((r) => r.org_roles?.system_key === "owner" || r.org_roles?.system_key === "admin"),
+    verified: aal?.currentLevel === "aal2",
+    enrolled: aal?.nextLevel === "aal2",
+  };
+
   const rolesByOrg = new Map<string, { name: string; key: OrgRole | null }[]>();
   for (const r of roleRows ?? []) {
     if (!r.org_roles) continue;
@@ -81,14 +109,14 @@ export const getSessionContext = cache(async (): Promise<SessionContext | null> 
 
   const preferred = (await cookies()).get(ACTIVE_ORG_COOKIE)?.value;
   const chosen = memberships.find((m) => m.organizationId === preferred) ?? memberships[0] ?? null;
-  if (!chosen) return { user, memberships, active: null };
+  if (!chosen) return { user, memberships, active: null, mfa };
 
   const { data: perms, error: permsError } = await supabase.rpc("my_permissions", { org: chosen.organizationId });
   if (permsError) {
     console.error("getSessionContext: failed to load permissions", { userId: user.id, error: permsError });
     throw new Error("Could not load your permissions. Please try again.");
   }
-  return { user, memberships, active: { ...chosen, permissions: toPermissionSet(perms) } };
+  return { user, memberships, active: { ...chosen, permissions: toPermissionSet(perms) }, mfa };
 });
 
 /** For pages: signed-in user, or redirect to sign-in. */
@@ -100,9 +128,10 @@ export async function requireUser(): Promise<SessionContext> {
 
 export type OrgContext = SessionContext & { active: ActiveMembership };
 
-/** For pages inside the app: signed-in user with an active organization. */
+/** For pages inside the app: signed-in user with an active organization (owners and admins after the second step). */
 export async function requireOrg(): Promise<OrgContext> {
   const ctx = await requireUser();
+  if (!mfaPassed(ctx.mfa)) redirect("/mfa");
   if (!ctx.active) redirect("/onboarding");
   return ctx as OrgContext;
 }
@@ -122,7 +151,7 @@ export async function requirePermission(wanted: Permission | readonly Permission
  */
 export async function authorizeAction(wanted?: Permission | readonly Permission[]): Promise<OrgContext | null> {
   const ctx = await getSessionContext();
-  if (!ctx?.active) return null;
+  if (!ctx?.active || !mfaPassed(ctx.mfa)) return null;
   if (wanted && !hasAny(ctx.active.permissions, wanted)) return null;
   return ctx as OrgContext;
 }

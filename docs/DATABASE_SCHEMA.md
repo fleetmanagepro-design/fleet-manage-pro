@@ -123,6 +123,10 @@ as $$
 $$;
 ```
 
+Since `0016a_mfa_owner_admin` (12/07/2026), `has_permission()` and `is_org_owner()` also require
+`mfa_satisfied(org)`: an Owner or Admin of that company whose session isn't `aal2` (authenticator code) holds no
+permission there. `mfa_required()` tells the app whether the signed-in user needs the second step.
+
 ### RLS pattern (apply to every business table)
 
 ```sql
@@ -338,6 +342,7 @@ One user per role in Lakeside; one owner in Prairie Haul. Lakeside also has a se
 11d. `0011d_load_dispatcher` — `loads.dispatcher_id`, load visibility per dispatcher, `set_load_dispatcher`, `assignment_candidates` ✅
 14a. `0014a_issues` — issues on trucks and trailers, linked to work orders ✅
 15a. `0015a_warranties` — warranties on trucks and trailers, warranty repairs on work orders ✅
+16a. `0016a_mfa_owner_admin` — owners and admins need the authenticator code (aal2) for any permission ✅
 13b. `0013b_comments` — comments on drivers, trucks, trailers, loads ✅
 13a. `0013a_driver_dq_documents` — driver document types psp, clearinghouse, road_test, employment_verification ✅
 12b. `0012b_driver_tax_classification` — W-2 or 1099 ✅
