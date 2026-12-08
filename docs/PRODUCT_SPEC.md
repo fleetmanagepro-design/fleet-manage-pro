@@ -558,6 +558,27 @@ payment details), changing where money goes is the most common fraud in trucking
 - Only the last 4 digits are ever shown; every change and approval is in the audit log; accounts are never
   hard-deleted.
 
+### 4.17 Insurance (go-ahead of 12/08/2026, 0017a)
+- **Policies belong to the company:** coverage (auto liability, physical damage, cargo, general liability,
+  non-trucking liability / bobtail, trailer interchange, occupational accident, workers' comp, other), insurance
+  company, policy #, effective and expiration dates, limit, deductible, premium per month or per year, agent (name,
+  phone, email), notes. Money in cents. The premium is information only until expenses exist.
+- **Status is computed:** not started, active, expiring soon (60 days before), expired (from the expiration date: US
+  policies end at 12:01 AM that day), voided.
+- **Trucks and trailers on a policy (schedule of autos):** checked in bulk with the date added; taken off with a date
+  and then kept as history. A unit is on a policy once at a time.
+- **Missing coverage:** a truck not on an auto liability or physical damage policy in force, or a trailer not on a
+  physical damage one, is listed on the Insurance page and noted on its own page. A coverage the company has no
+  policy for at all is not flagged (it may be insured elsewhere or not entered yet). Owner-operators often carry their
+  own physical damage, so this is a prompt to check, not an error.
+- **Dashboard:** policies expiring within 30 days, and policies expired in the last 30 days with no policy of the same
+  coverage in force (not renewed), are in "Expiring in 30 days".
+- **Who:** own permissions `insurance.view` / `insurance.edit` (premiums and limits are financial). Owners and admins
+  have them by default; the owner can give them to another role (e.g. safety).
+- **Never deleted:** void with a reason (entered by mistake), then read-only; every change is audited.
+- **Not yet:** the policy PDF is attached through Documents later; the truck's own "Insurance expires" date stays as is
+  for now (to be replaced by the policies once the owner has entered them).
+
 ## 5. Non-functional requirements
 - **Security**: RLS on all tables; role checks server-side; audit log for create/update/void on financial and asset records; HTTPS only.
   Bank account changes follow §4.16. Packages are kept free of known vulnerabilities (Dependabot, `npm audit` in CI).

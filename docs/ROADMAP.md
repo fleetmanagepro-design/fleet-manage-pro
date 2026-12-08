@@ -252,7 +252,7 @@ Status of the MVP build. Updated at the end of every task.
 - Fleet → Warranties list with filters and search, warranty page with its repairs, Warranties card on the asset's
   Maintenance tab.
 - Work order form warns "Under warranty" and can mark a warranty repair with a claim #.
-- Next: Insurances → Carrier terminals; Fuel and Reports need expenses (Task 5). Warranty claim workflow (submitted /
+- Next: Carrier terminals; Fuel and Reports need expenses (Task 5). Warranty claim workflow (submitted /
   approved / paid back) if the owner wants it.
 
 ### Security: package updates (12/07/2026)
@@ -275,6 +275,17 @@ Status of the MVP build. Updated at the end of every task.
 - Typing a VIN on the truck/trailer form fills year, make, model (trailers: type when certain, length) from NHTSA vPIC
   (`decodeVin` action, `fleet.edit` only; parsing in `modules/fleet/vin-decode.ts`, unit-tested). Never overwrites
   what the user typed; wrong vehicle kind only warns.
+
+### Fleet: Insurance (`0017a`, 12/08/2026)
+- Fleet → Insurance: policies (coverage, insurer, policy #, term, limit, deductible, premium, agent) with status
+  (active / expiring soon 60 days / expired / voided), filters and search; yearly premium total of policies in force.
+- Policy page: trucks and trailers on it (bulk add with a date, take off with a date, history kept), edit, void.
+- Missing coverage: trucks without auto liability or physical damage, trailers without physical damage (only for
+  coverages the company has a policy for). Shown on the Insurance page and an Insurance card on the truck/trailer page.
+- Dashboard "Expiring in 30 days" lists expiring policies and recently expired ones not renewed.
+- New permissions `insurance.view` / `insurance.edit`: owners and admins.
+- Later: attach the policy PDF (Documents), replace the truck's manual "Insurance expires" date with the policies,
+  premiums as recurring expenses once expenses exist.
 
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the

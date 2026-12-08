@@ -1,6 +1,7 @@
 import "server-only";
 import { addDays, formatCalendarDate } from "@/lib/dates";
 import type { ExpiryState } from "@/lib/expiry";
+import { POLICY_COVERAGE_LABELS, type PolicyCoverage, policyAlerts, policyStanding } from "@/modules/insurance/policies";
 import { createClient } from "@/lib/supabase/server";
 import { zonedLocalToUtc } from "@/lib/zoned-time";
 import { loadRevenueCents } from "@/modules/dispatch/calculations";
@@ -129,9 +130,9 @@ export async function openLoads(organizationId: string): Promise<OpenLoad[]> {
 export type ExpiringItem = { key: string; what: string; name: string; href: string; dueOn: string; state: ExpiryState; daysLeft: number };
 
 /** Expired or due within 30 days: CDL / medical, registration / inspection / insurance, documents. */
-export async function expiringItems(organizationId: string, today: string, seeDrivers: boolean): Promise<ExpiringItem[]> {
+export async function expiringItems(organizationId: string, today: string, seeDrivers: boolean, seeInsurance = false): Promise<ExpiringItem[]> {
   const supabase = await createClient();
-  const [trucks, trailers, drivers, docs] = await Promise.all([
+  const [trucks, trailers, drivers, docs, policies] = await Promise.all([
     supabase.from("trucks").select("id, unit_number, registration_expires_on, annual_inspection_on, annual_inspection_valid_months, insurance_expires_on")
       .eq("organization_id", organizationId).is("archived_at", null).neq("status", "sold"),
     supabase.from("trailers").select("id, unit_number, registration_expires_on, annual_inspection_on, annual_inspection_valid_months")
@@ -143,8 +144,14 @@ export async function expiringItems(organizationId: string, today: string, seeDr
       : Promise.resolve({ data: [], error: null }),
     supabase.from("documents").select("id, entity_type, driver_id, truck_id, trailer_id, doc_type, file_name, expires_on")
       .eq("organization_id", organizationId).is("archived_at", null).not("expires_on", "is", null).lte("expires_on", addDays(today, 30)),
+    seeInsurance
+      ? supabase.from("insurance_policies").select("id, coverage, insurer, policy_number, starts_on, expires_on, voided_at")
+        .eq("organization_id", organizationId).is("voided_at", null)
+      : Promise.resolve({ data: [], error: null }),
   ]);
-  for (const [w, r] of [["trucks", trucks], ["trailers", trailers], ["drivers", drivers], ["documents", docs]] as const) if (r.error) fail(w, r.error);
+  for (const [w, r] of [["trucks", trucks], ["trailers", trailers], ["drivers", drivers], ["documents", docs], ["insurance_policies", policies]] as const) {
+    if (r.error) fail(w, r.error);
+  }
 
   const out: ExpiringItem[] = [];
   const push = (key: string, what: string, name: string, href: string, i: { dueOn: string | null; state: ExpiryState; daysLeft: number | null }) => {
@@ -164,6 +171,11 @@ export async function expiringItems(organizationId: string, today: string, seeDr
     const daysLeft = Math.round((Date.parse(doc.expires_on!) - Date.parse(today)) / 86_400_000);
     push(`doc${doc.id}`, `${DOC_TYPE_LABELS[doc.doc_type] ?? doc.doc_type} document`, doc.file_name, href,
       { dueOn: doc.expires_on, state: daysLeft < 0 ? "expired" : "due_soon", daysLeft });
+  }
+  const standing = (policies.data ?? []).map((p) => ({ ...p, coverage: p.coverage as PolicyCoverage, ...policyStanding(p, today) }));
+  for (const p of policyAlerts(standing)) {
+    push(`pol${p.id}`, `${POLICY_COVERAGE_LABELS[p.coverage]} policy`, `${p.insurer} #${p.policy_number}`, `/insurance/${p.id}`,
+      { dueOn: p.expires_on, state: p.status === "expired" ? "expired" : "due_soon", daysLeft: p.daysLeft });
   }
   return out.sort((a, b) => a.dueOn.localeCompare(b.dueOn));
 }

@@ -385,6 +385,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"insurance_policies": {
+                  Row: {
+                    "agent_email": string | null,"agent_name": string | null,"agent_phone": string | null,"coverage": string,"created_at": string,"created_by": string | null,"deductible_cents": number | null,"description": string | null,"expires_on": string,"id": string,"insurer": string,"limit_cents": number | null,"notes": string | null,"organization_id": string,"policy_number": string,"premium_cents": number | null,"premium_period": string | null,"starts_on": string,"updated_at": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agent_email"?: string | null,"agent_name"?: string | null,"agent_phone"?: string | null,"coverage": string,"created_at"?: string,"created_by"?: string | null,"deductible_cents"?: number | null,"description"?: string | null,"expires_on": string,"id"?: string,"insurer": string,"limit_cents"?: number | null,"notes"?: string | null,"organization_id": string,"policy_number": string,"premium_cents"?: number | null,"premium_period"?: string | null,"starts_on": string,"updated_at"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "agent_email"?: string | null,"agent_name"?: string | null,"agent_phone"?: string | null,"coverage"?: string,"created_at"?: string,"created_by"?: string | null,"deductible_cents"?: number | null,"description"?: string | null,"expires_on"?: string,"id"?: string,"insurer"?: string,"limit_cents"?: number | null,"notes"?: string | null,"organization_id"?: string,"policy_number"?: string,"premium_cents"?: number | null,"premium_period"?: string | null,"starts_on"?: string,"updated_at"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "insurance_policies_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"insurance_policy_units": {
+                  Row: {
+                    "added_on": string,"asset_type": Database["public"]['Enums']["asset_type"],"created_at": string,"created_by": string | null,"id": string,"organization_id": string,"policy_id": string,"removed_on": string | null,"trailer_id": string | null,"truck_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_on": string,"asset_type": Database["public"]['Enums']["asset_type"],"created_at"?: string,"created_by"?: string | null,"id"?: string,"organization_id": string,"policy_id": string,"removed_on"?: string | null,"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "added_on"?: string,"asset_type"?: Database["public"]['Enums']["asset_type"],"created_at"?: string,"created_by"?: string | null,"id"?: string,"organization_id"?: string,"policy_id"?: string,"removed_on"?: string | null,"trailer_id"?: string | null,"truck_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "insurance_policy_units_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "insurance_policy_units_organization_id_policy_id_fkey"
+      columns: ["organization_id","policy_id"]
+isOneToOne: false
+      referencedRelation: "insurance_policies"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "insurance_policy_units_organization_id_trailer_id_fkey"
+      columns: ["organization_id","trailer_id"]
+isOneToOne: false
+      referencedRelation: "trailers"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "insurance_policy_units_organization_id_truck_id_fkey"
+      columns: ["organization_id","truck_id"]
+isOneToOne: false
+      referencedRelation: "trucks"
+      referencedColumns: ["organization_id","id"]
+    }
+                  ]
                 },"invitations": {
                   Row: {
                     "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"organization_id": string,"role_ids": (string)[],"token_hash": string
@@ -1387,6 +1445,9 @@ isOneToOne: false
                            },
 "void_driver_statement":
 { Args: { "p_reason": string,"p_statement": string }; Returns: undefined
+                           },
+"void_insurance_policy":
+{ Args: { "p_policy": string,"p_reason": string }; Returns: undefined
                            },
 "void_warranty":
 { Args: { "p_reason": string,"p_warranty": string }; Returns: undefined

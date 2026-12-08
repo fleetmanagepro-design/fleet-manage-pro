@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { AssetMaintenance } from "@/modules/maintenance/components/asset-maintenance";
+import { AssetInsurance } from "@/modules/insurance/components/asset-insurance";
 import { DocumentsSection } from "@/modules/documents/components/documents-section";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -133,6 +134,14 @@ async function TrailerDetail({ params, searchParams }: Pick<PageProps<"/trailers
             <SectionCard title="Compliance" description="Flagged 30 days before expiry.">
               <ComplianceList items={complianceItems(trailer, today)} />
             </SectionCard>
+            {perms.has("insurance.view") && (
+              <SectionCard title="Insurance">
+                <Suspense fallback={<PageLoading />}>
+                  <AssetInsurance organizationId={active.organizationId} kind="trailer" id={trailer.id}
+                    label={`Trailer ${trailer.unit_number}`} today={today} />
+                </Suspense>
+              </SectionCard>
+            )}
             {canChangeAssetStatus(perms) && !archived && (!sold || canSetSold(perms)) && (
               <SectionCard title="Status">
                 <StatusForm kind="trailer" id={trailer.id} status={trailer.status} allowSold={canSetSold(perms)} />

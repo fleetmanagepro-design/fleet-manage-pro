@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { AssetMaintenance } from "@/modules/maintenance/components/asset-maintenance";
+import { AssetInsurance } from "@/modules/insurance/components/asset-insurance";
 import { DocumentsSection } from "@/modules/documents/components/documents-section";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -127,6 +128,14 @@ async function TruckDetail({ params, searchParams }: Pick<PageProps<"/trucks/[id
             <SectionCard title="Compliance" description="Flagged 30 days before expiry.">
               <ComplianceList items={complianceItems(truck, today)} />
             </SectionCard>
+            {perms.has("insurance.view") && (
+              <SectionCard title="Insurance">
+                <Suspense fallback={<PageLoading />}>
+                  <AssetInsurance organizationId={active.organizationId} kind="truck" id={truck.id}
+                    label={`Truck ${truck.unit_number}`} today={today} />
+                </Suspense>
+              </SectionCard>
+            )}
             {canViewDrivers(perms) && (
               <SectionCard title="Drivers" description="Drivers who have this as their default truck.">
                 <Suspense fallback={<PageLoading />}>

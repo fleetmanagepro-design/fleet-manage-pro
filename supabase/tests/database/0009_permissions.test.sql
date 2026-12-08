@@ -76,7 +76,9 @@ insert into expected values
   -- added with maintenance (0006a), per the role matrix in DATABASE_SCHEMA.md §5
   ('maintenance.view', '{owner,admin,dispatcher,maintenance,accounting,viewer}'), ('maintenance.edit', '{owner,admin,maintenance}'),
   -- added with dispatch teams (0011a): everyone but the Dispatcher keeps seeing everything
-  ('dispatch.see_all', '{owner,admin,maintenance,accounting,viewer}'), ('dispatch.teams', '{owner,admin}');
+  ('dispatch.see_all', '{owner,admin,maintenance,accounting,viewer}'), ('dispatch.teams', '{owner,admin}'),
+  -- added with insurance policies (0017a): premiums and limits are for owners and admins
+  ('insurance.view', '{owner,admin}'), ('insurance.edit', '{owner,admin}');
 
 select is((select count(*)::int from public.permissions p where not exists (select 1 from expected e where e.key = p.key)), 0,
   'every permission in the catalog is covered by this test');

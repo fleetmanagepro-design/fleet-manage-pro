@@ -192,6 +192,11 @@ tires, tire events, pay tables, documents and stored files add these checks; `di
 — at least one limit; read by maintenance readers (dispatch visibility on trucks), insert/update by maintenance editors; the asset can't change; void only via `void_warranty(id, reason)`, then read-only; audited; never deleted. Status is computed in the app (`modules/maintenance/warranties.ts`).
 **work_orders** gains `warranty_id` (same asset, not voided: trigger `work_orders_warranty_validate`) and `warranty_claim_number` (needs a warranty).
 
+### Insurance (`0017a_insurances`, PRODUCT_SPEC.md §4.17)
+**insurance_policies**: id, organization_id, coverage (`auto_liability`/`physical_damage`/`cargo`/`general_liability`/`non_trucking_liability`/`trailer_interchange`/`occupational_accident`/`workers_comp`/`other`), description, insurer, policy_number, agent_name, agent_phone, agent_email, starts_on, expires_on (> starts_on), limit_cents, deductible_cents, premium_cents, premium_period (`monthly`/`annual`, with a premium), notes, voided_at, voided_by, void_reason
+**insurance_policy_units**: id, organization_id, policy_id, asset_type, truck_id / trailer_id, added_on, removed_on — one current row per (policy, unit); only `removed_on` can be set, once; nothing changes on a voided policy (trigger)
+— read with `insurance.view`, insert/update with `insurance.edit` (new permissions; owners and admins by default); void only via `void_insurance_policy(id, reason)`, then read-only; both audited; never deleted. Status and missing coverage are computed in the app (`modules/insurance/policies.ts`).
+
 ### Drivers
 **drivers**: id, organization_id, first_name, last_name, phone, email, driver_type (`company`/`owner_operator`/`team`), hire_date, status (`active`/`inactive`/`terminated`), cdl_number, cdl_state, cdl_class (`A`/`B`/`C`), cdl_expires_on, medical_card_expires_on, default_truck_id, default_trailer_id (0004i), dispatcher_id (0011a, a member; set only through `set_driver_dispatcher`), route_type (`otr`/`regional`/`local`), endorsements text[] (H N P S T X), restrictions text[] (E K L M N O V Z), mvr_checked_on, psp_checked_on, clearinghouse_checked_on, hazmat_expires_on, twic_expires_on, passport_expires_on (0012a), tax_classification (`w2`/`1099`, 0012b), emergency_contact_name, emergency_contact_phone, notes, archived_at — CDL unique per (org, state, number) among non-archived
 
@@ -311,6 +316,7 @@ built-in roles get. Fleet Director and Fleet Manager: see PRODUCT_SPEC.md §1 an
 | Drivers, pay rules | RW | RW | R own drivers only (no pay) | R (no pay) | RW | – |
 | Expenses | RW | RW | load-level RW | equipment RW | RW | R |
 | Maintenance, tires | RW | RW | R | RW | R | R |
+| Insurance policies | RW | RW | – | – | – | – |
 | Invoices, payments | RW | RW | R | – | RW | R |
 | Reports: company P&L | R | R | – | – | R | R |
 | Audit logs | R | R | – | – | – | – |
@@ -343,6 +349,7 @@ One user per role in Lakeside; one owner in Prairie Haul. Lakeside also has a se
 14a. `0014a_issues` — issues on trucks and trailers, linked to work orders ✅
 15a. `0015a_warranties` — warranties on trucks and trailers, warranty repairs on work orders ✅
 16a. `0016a_mfa_owner_admin` — owners and admins need the authenticator code (aal2) for any permission ✅
+17a. `0017a_insurances` — insurance policies, units on them, `insurance.view` / `insurance.edit` ✅
 13b. `0013b_comments` — comments on drivers, trucks, trailers, loads ✅
 13a. `0013a_driver_dq_documents` — driver document types psp, clearinghouse, road_test, employment_verification ✅
 12b. `0012b_driver_tax_classification` — W-2 or 1099 ✅
