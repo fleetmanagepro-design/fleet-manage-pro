@@ -255,6 +255,11 @@ Status of the MVP build. Updated at the end of every task.
 - Next: Insurances → Carrier terminals; Fuel and Reports need expenses (Task 5). Warranty claim workflow (submitted /
   approved / paid back) if the owner wants it.
 
+### Security: package updates (12/07/2026)
+- `npm audit fix` (cross-spawn critical, minimatch moderate; both in dev tools only); 0 known vulnerabilities.
+- Dependabot (`.github/dependabot.yml`): weekly grouped updates for npm and GitHub Actions; CI fails on high or
+  critical advisories in production packages.
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).
