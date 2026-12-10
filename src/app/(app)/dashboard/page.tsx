@@ -63,7 +63,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
   const [delivered, open, expiring, pm] = await Promise.all([
     deliveredLoads(active.organizationId, period, tz, showPay),
     openLoads(active.organizationId),
-    expiringItems(active.organizationId, today, canViewDrivers(active.permissions)),
+    expiringItems(active.organizationId, today, canViewDrivers(active.permissions), active.permissions.has("insurance.view")),
     showPm ? listPmRows(active.organizationId, today) : Promise.resolve([]),
   ]);
   const s = summarize(delivered, period);

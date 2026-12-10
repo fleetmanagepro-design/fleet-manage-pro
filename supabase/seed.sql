@@ -617,3 +617,45 @@ select t.organization_id, 'trailer', t.id, 'reefer_unit', (select id from public
   'TK-20931', current_date - 400, current_date + 695, 10000.0
 from public.trailers t
 where t.organization_id = 'a0000000-0000-4000-8000-000000000001' and t.unit_number = '5311';
+
+-- Insurance policies (0017a). Lakeside: current auto liability and cargo on every truck, physical damage expiring
+-- soon (truck 104 left off it on purpose, 107 taken off 45 days ago), last year's expired policy.
+insert into public.insurance_policies (id, organization_id, coverage, insurer, policy_number, agent_name, agent_phone,
+  agent_email, starts_on, expires_on, limit_cents, deductible_cents, premium_cents, premium_period, description)
+values
+  ('c1700000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'auto_liability',
+   'Great Lakes Mutual', 'GLM-AL-204511', 'Karen Walsh', '(312) 555-0190', 'karen@walshinsurance.test',
+   current_date - 200, current_date + 165, 100000000, 0, 285000, 'monthly', 'Primary auto liability'),
+  ('c1700000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000001', 'physical_damage',
+   'Great Lakes Mutual', 'GLM-PD-204512', 'Karen Walsh', '(312) 555-0190', 'karen@walshinsurance.test',
+   current_date - 340, current_date + 25, null, 250000, 1840000, 'annual', 'Stated value, trucks and trailers'),
+  ('c1700000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000001', 'cargo',
+   'Prairie Cargo Underwriters', 'PCU-77310', null, null, null,
+   current_date - 60, current_date + 305, 10000000, 250000, 61000, 'monthly', null),
+  ('c1700000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000001', 'auto_liability',
+   'Great Lakes Mutual', 'GLM-AL-188240', 'Karen Walsh', '(312) 555-0190', null,
+   current_date - 565, current_date - 200, 100000000, 0, 262000, 'monthly', 'Last year''s policy'),
+  ('c1700000-0000-4000-8000-000000000005', 'b0000000-0000-4000-8000-000000000001', 'auto_liability',
+   'Heartland Truck Insurance', 'HTI-90021', null, null, null,
+   current_date - 30, current_date + 335, 100000000, 0, 98000, 'monthly', null);
+
+insert into public.insurance_policy_units (organization_id, policy_id, asset_type, truck_id, added_on, removed_on)
+select t.organization_id, p.id, 'truck', t.id, greatest(p.starts_on, current_date - 200), null
+from public.trucks t
+join public.insurance_policies p on p.organization_id = t.organization_id
+where p.id in ('c1700000-0000-4000-8000-000000000001', 'c1700000-0000-4000-8000-000000000003',
+               'c1700000-0000-4000-8000-000000000005')
+  and t.archived_at is null;
+insert into public.insurance_policy_units (organization_id, policy_id, asset_type, truck_id, added_on, removed_on)
+select t.organization_id, 'c1700000-0000-4000-8000-000000000002', 'truck', t.id, current_date - 340,
+  case when t.unit_number = '107' then current_date - 45 end
+from public.trucks t
+where t.organization_id = 'a0000000-0000-4000-8000-000000000001' and t.archived_at is null and t.unit_number <> '104';
+insert into public.insurance_policy_units (organization_id, policy_id, asset_type, trailer_id, added_on)
+select t.organization_id, 'c1700000-0000-4000-8000-000000000002', 'trailer', t.id, current_date - 340
+from public.trailers t
+where t.organization_id = 'a0000000-0000-4000-8000-000000000001' and t.archived_at is null;
+insert into public.insurance_policy_units (organization_id, policy_id, asset_type, truck_id, added_on, removed_on)
+select t.organization_id, 'c1700000-0000-4000-8000-000000000004', 'truck', t.id, current_date - 565, current_date - 200
+from public.trucks t
+where t.organization_id = 'a0000000-0000-4000-8000-000000000001' and t.archived_at is null;
