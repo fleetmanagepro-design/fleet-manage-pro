@@ -216,6 +216,9 @@ Lists: Top 5 and bottom 5 trucks by profit · Top 5 costliest trailers by mainte
   - loads in progress
   - unassigned loads for the next 7 days
 - **Not shown yet:** costs, profit, CPM, receivables and maintenance. They're named as coming, never faked.
+- **Menu counts:** Drivers, Trucks and Trailers in the menu show how many drivers or units have something expired or
+  expiring within 30 days (the same items as the dashboard list; one driver or unit counts once). Red when at least one is
+  already expired, amber when they are only expiring. Driver counts only for those who can see drivers.
 - Revenue counts delivered loads on their delivery day in company time.
 
 ### 4.3 Customers

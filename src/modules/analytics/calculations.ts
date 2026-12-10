@@ -158,3 +158,21 @@ export function niceScale(max: number): { top: number; step: number } {
   });
   return options.reduce((best, o) => (o.top < best.top ? o : best));
 }
+
+/** Menu sections that get a count of drivers/units with something expired or expiring soon. */
+export const ALERT_SECTIONS = ["drivers", "trucks", "trailers"] as const;
+export type AlertSection = (typeof ALERT_SECTIONS)[number];
+/** `count`: drivers or units (not documents) that need attention; `expired`: at least one of them has something already expired. */
+export type SectionAlert = { count: number; expired: boolean };
+
+export function sectionAlerts(
+  items: readonly { section: string; entityId: string; state: "expired" | "due_soon" | string }[],
+): Partial<Record<AlertSection, SectionAlert>> {
+  const out: Partial<Record<AlertSection, SectionAlert>> = {};
+  for (const section of ALERT_SECTIONS) {
+    const mine = items.filter((i) => i.section === section);
+    if (mine.length === 0) continue;
+    out[section] = { count: new Set(mine.map((i) => i.entityId)).size, expired: mine.some((i) => i.state === "expired") };
+  }
+  return out;
+}

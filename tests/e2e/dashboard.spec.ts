@@ -41,3 +41,24 @@ test("viewers see no pay on the dashboard", async ({ page }) => {
   // viewers don't see drivers, so no CDL / medical items either
   await expect(page.getByText("William Hayes · CDL")).toHaveCount(0);
 });
+
+test("the menu counts drivers, trucks and trailers with expired or expiring documents", async ({ page }) => {
+  await signInAs(page, "owner@lakesidefreight.test");
+  await page.goto("/dashboard");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  // William Hayes' CDL is in the expiring list, so Drivers has a count
+  const drivers = menu.getByTestId("nav-alert-drivers");
+  await expect(drivers).toHaveText(/^[1-9]\d*$/);
+  await expect(drivers).toHaveAttribute("title", /^\d+ drivers?: something (expired or )?expiring soon$/);
+  for (const s of ["trucks", "trailers"]) {
+    await expect(menu.getByTestId(`nav-alert-${s}`).first()).toHaveAttribute("title", new RegExp(`^\\d+ ${s.slice(0, -1)}s?: something`));
+  }
+});
+
+test("no driver count for someone who can't see drivers", async ({ page }) => {
+  await signInAs(page, "viewer@lakesidefreight.test");
+  await page.goto("/dashboard");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu.getByTestId("nav-alert-trucks").first()).toBeVisible();
+  await expect(menu.getByTestId("nav-alert-drivers")).toHaveCount(0);
+});

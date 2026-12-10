@@ -50,9 +50,11 @@ export const NAV_ICONS = {
   teams: UsersRound,
 } satisfies Record<string, LucideIcon>;
 
-export type NavChild = { href: string; label: string };
+/** A count shown next to a menu entry: `title` says what it counts; red when something is already expired. */
+export type NavAlert = { count: number; expired: boolean; title: string; testId: string };
+export type NavChild = { href: string; label: string; alert?: NavAlert };
 /** A menu entry: a link, or (with `children`) a submenu that opens with a chevron. */
-export type NavLinkItem = { href: string; label: string; icon: keyof typeof NAV_ICONS; children?: NavChild[] };
+export type NavLinkItem = { href: string; label: string; icon: keyof typeof NAV_ICONS; children?: NavChild[]; alert?: NavAlert };
 export type NavGroup = { title: string | null; items: NavLinkItem[] };
 
 const matches = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -60,6 +62,19 @@ const matches = (pathname: string, href: string) => pathname === href || pathnam
 /** Of several links, the one for this page is the longest that matches (/maintenance vs /maintenance/pm). */
 function currentOf(pathname: string, hrefs: string[]): string | null {
   return hrefs.filter((h) => matches(pathname, h)).sort((a, b) => b.length - a.length)[0] ?? null;
+}
+
+function AlertBadge({ alert }: { alert?: NavAlert }) {
+  if (!alert || alert.count === 0) return null;
+  return (
+    <span data-testid={alert.testId} title={alert.title} aria-label={alert.title}
+      className={cn(
+        "ml-auto inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] leading-5 font-semibold text-white",
+        alert.expired ? "bg-red-600" : "bg-amber-500",
+      )}>
+      {alert.count}
+    </span>
+  );
 }
 
 function ItemLink({ href, on, children, className }: { href: string; on: boolean; children: React.ReactNode; className?: string }) {
@@ -97,7 +112,7 @@ function Submenu({ item, current }: { item: NavLinkItem; current: string | null 
       {expanded && (
         <div id={id} role="group" aria-label={item.label} className="grid gap-0.5 md:ml-4 md:border-l md:border-sidebar-border md:pl-2">
           {children.map((c) => (
-            <ItemLink key={c.href} href={c.href} on={on === c.href}>{c.label}</ItemLink>
+            <ItemLink key={c.href} href={c.href} on={on === c.href}>{c.label}<AlertBadge alert={c.alert} /></ItemLink>
           ))}
         </div>
       )}
@@ -126,6 +141,7 @@ export function NavLinks({ groups }: { groups: NavGroup[] }) {
                 <ItemLink key={item.href} href={item.href} on={isOn}>
                   <Icon aria-hidden className={cn("size-4", isOn ? "text-gold" : "text-sidebar-muted")} />
                   {item.label}
+                  <AlertBadge alert={item.alert} />
                 </ItemLink>
               );
             })}

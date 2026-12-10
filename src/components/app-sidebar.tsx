@@ -10,6 +10,32 @@ import { OrganizationSwitcher } from "@/modules/accounts/components/organization
 import { GlobalSearch } from "@/modules/search/components/global-search";
 import { listTeams } from "@/modules/dispatch-teams/queries";
 import { leadsATeam } from "@/modules/dispatch-teams/scope";
+import { todayIn } from "@/lib/dates";
+import { type AlertSection, type SectionAlert, sectionAlerts } from "@/modules/analytics/calculations";
+import { expiringItems } from "@/modules/analytics/queries";
+import { canViewDrivers } from "@/modules/drivers/permissions";
+import type { NavAlert } from "@/components/nav-links";
+
+const ALERT_NOUN: Record<AlertSection, [string, string]> = { drivers: ["driver", "drivers"], trucks: ["truck", "trucks"], trailers: ["trailer", "trailers"] };
+
+function navAlert(section: AlertSection, a: SectionAlert | undefined): NavAlert | undefined {
+  if (!a) return undefined;
+  const noun = ALERT_NOUN[section][a.count === 1 ? 0 : 1];
+  return {
+    count: a.count, expired: a.expired, testId: `nav-alert-${section}`,
+    title: `${a.count} ${noun}: ${a.expired ? "something expired or expiring soon" : "something expiring soon"}`,
+  };
+}
+
+/** Drivers, trucks and trailers with something expired or due within 30 days. The menu still works if this fails. */
+async function menuAlerts(organizationId: string, timeZone: string, seeDrivers: boolean) {
+  try {
+    return sectionAlerts(await expiringItems(organizationId, todayIn(timeZone), seeDrivers));
+  } catch (error) {
+    console.error("[sidebar] expiring documents count failed", { error });
+    return {};
+  }
+}
 
 /** `needs`: the permission that opens the page; none = every member. */
 type NavItem = NavLinkItem & { needs?: Permission };
@@ -74,10 +100,20 @@ export async function AppSidebar() {
     : leadsATeam(user.id, await listTeams(active.organizationId))
       ? { href: "/settings/members/teams", label: "My team", icon: "teams" }
       : null;
+  const alerts = perms.has("fleet.view") || canViewDrivers(perms)
+    ? await menuAlerts(active.organizationId, active.timezone, canViewDrivers(perms))
+    : {};
+  const alertFor = (href: string) => {
+    const section = href.slice(1) as AlertSection;
+    return section in ALERT_NOUN ? navAlert(section, alerts[section]) : undefined;
+  };
   const groups: NavGroup[] = NAV.map((g) => ({
     title: g.title,
     items: [
-      ...g.items.filter((i) => !i.needs || perms.has(i.needs)).map(({ href, label, icon, children }) => ({ href, label, icon, children })),
+      ...g.items.filter((i) => !i.needs || perms.has(i.needs)).map(({ href, label, icon, children }) => ({
+        href, label, icon, alert: alertFor(href),
+        children: children?.map((c) => ({ ...c, alert: alertFor(c.href) })),
+      })),
       ...(g.title === "Settings" && teamsItem ? [teamsItem] : []),
     ],
   })).filter((g) => g.items.length > 0);
