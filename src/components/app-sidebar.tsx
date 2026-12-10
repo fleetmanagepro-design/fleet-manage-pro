@@ -14,7 +14,7 @@ import { todayIn } from "@/lib/dates";
 import { type AlertSection, type SectionAlert, sectionAlerts } from "@/modules/analytics/calculations";
 import { expiringItems } from "@/modules/analytics/queries";
 import { canViewDrivers } from "@/modules/drivers/permissions";
-import type { NavAlert } from "@/components/nav-links";
+import type { NavAlert, NavAlerts } from "@/components/nav-links";
 
 const ALERT_NOUN: Record<AlertSection, [string, string]> = { drivers: ["driver", "drivers"], trucks: ["truck", "trucks"], trailers: ["trailer", "trailers"] };
 
@@ -27,10 +27,16 @@ function navAlert(section: AlertSection, a: SectionAlert | undefined): NavAlert 
   };
 }
 
-/** Drivers, trucks and trailers with something expired or due within 30 days. The menu still works if this fails. */
-async function menuAlerts(organizationId: string, timeZone: string, seeDrivers: boolean) {
+/** Counts by menu href: drivers, trucks and trailers with something expired or due within 30 days. The menu still works if this fails. */
+async function menuAlerts(organizationId: string, timeZone: string, seeDrivers: boolean): NavAlerts {
   try {
-    return sectionAlerts(await expiringItems(organizationId, todayIn(timeZone), seeDrivers));
+    const alerts = sectionAlerts(await expiringItems(organizationId, todayIn(timeZone), seeDrivers));
+    const out: Record<string, NavAlert> = {};
+    for (const section of Object.keys(ALERT_NOUN) as AlertSection[]) {
+      const a = navAlert(section, alerts[section]);
+      if (a) out[`/${section}`] = a;
+    }
+    return out;
   } catch (error) {
     console.error("[sidebar] expiring documents count failed", { error });
     return {};
@@ -100,20 +106,14 @@ export async function AppSidebar() {
     : leadsATeam(user.id, await listTeams(active.organizationId))
       ? { href: "/settings/members/teams", label: "My team", icon: "teams" }
       : null;
-  const alerts = perms.has("fleet.view") || canViewDrivers(perms)
-    ? await menuAlerts(active.organizationId, active.timezone, canViewDrivers(perms))
-    : {};
-  const alertFor = (href: string) => {
-    const section = href.slice(1) as AlertSection;
-    return section in ALERT_NOUN ? navAlert(section, alerts[section]) : undefined;
-  };
+  // Not awaited: the menu shows right away and the counts fill in when ready.
+  const alerts: NavAlerts = perms.has("fleet.view") || canViewDrivers(perms)
+    ? menuAlerts(active.organizationId, active.timezone, canViewDrivers(perms))
+    : Promise.resolve({});
   const groups: NavGroup[] = NAV.map((g) => ({
     title: g.title,
     items: [
-      ...g.items.filter((i) => !i.needs || perms.has(i.needs)).map(({ href, label, icon, children }) => ({
-        href, label, icon, alert: alertFor(href),
-        children: children?.map((c) => ({ ...c, alert: alertFor(c.href) })),
-      })),
+      ...g.items.filter((i) => !i.needs || perms.has(i.needs)).map(({ href, label, icon, children }) => ({ href, label, icon, children })),
       ...(g.title === "Settings" && teamsItem ? [teamsItem] : []),
     ],
   })).filter((g) => g.items.length > 0);
@@ -127,7 +127,7 @@ export async function AppSidebar() {
       </div>
       <OrganizationSwitcher memberships={memberships} activeId={active.organizationId} />
       <GlobalSearch />
-      <NavLinks groups={groups} />
+      <NavLinks groups={groups} alerts={alerts} />
       <div className="mt-auto grid gap-1 border-t border-sidebar-border pt-3">
         <Link href="/onboarding" className="flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm text-sidebar-muted hover:bg-sidebar-accent/60 hover:text-white">
           <Plus aria-hidden className="size-4" /> New organization
