@@ -291,6 +291,10 @@ Status of the MVP build. Updated at the end of every task.
 - Drivers, Trucks and Trailers in the menu show a count of drivers/units with something expired or expiring in 30 days
   (red if anything is expired, amber otherwise). If the count can't be loaded, the menu still shows without it.
 
+### Fix: Back after a quick click (12/10/2026)
+- "← Back" sometimes went to the plain list (losing its search and filters) when the user moved on from the first page
+  before the app had fully loaded. It now takes the first page from the browser, so it always goes back in history.
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).

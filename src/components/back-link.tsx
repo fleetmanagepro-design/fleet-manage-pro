@@ -2,18 +2,34 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { cn } from "cn";
 
-// True once the user has moved between pages inside the app in this tab (a full page load starts over).
+/**
+ * The page this tab loaded (a full page load starts over), as the browser recorded it. Not taken when the tracker
+ * mounts or this file loads: both can happen only after a quick first click has already moved on to the next page,
+ * which would then pass for the first one and Back went to the plain list (12/10/2026).
+ */
+function documentPath(): string | null {
+  if (typeof window === "undefined") return null;
+  const entry = performance.getEntriesByType?.("navigation")[0];
+  try {
+    return entry ? new URL(entry.name).pathname : window.location.pathname;
+  } catch {
+    return window.location.pathname;
+  }
+}
+const loadedPath = documentPath();
+// True once the user has moved between pages inside the app in this tab (also back to the page it loaded).
 let movedInApp = false;
+
+const leftLoadedPage = () => loadedPath !== null && window.location.pathname !== loadedPath;
 
 /** Notes in-app page changes so Back knows whether the previous page is ours. Render once in the app layout. */
 export function NavigationTracker() {
   const pathname = usePathname();
-  const first = useRef(pathname);
   useEffect(() => {
-    if (pathname !== first.current) movedInApp = true;
+    if (leftLoadedPage()) movedInApp = true;
   }, [pathname]);
   return null;
 }
@@ -35,7 +51,7 @@ export function BackLink({ fallback, className }: { fallback: string; className?
       className={cn("text-sm text-muted-foreground hover:underline", className)}
       onClick={(ev) => {
         if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return; // new tab/window: plain link
-        if (movedInApp) {
+        if (movedInApp || leftLoadedPage()) {
           ev.preventDefault();
           router.back();
         }
