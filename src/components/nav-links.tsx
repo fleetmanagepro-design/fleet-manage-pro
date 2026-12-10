@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Suspense, use, useState } from "react";
 import { cn } from "cn";
 
 export const NAV_ICONS = {
@@ -50,6 +50,8 @@ export const NAV_ICONS = {
   teams: UsersRound,
 } satisfies Record<string, LucideIcon>;
 
+/** A count shown next to a menu entry: `title` says what it counts; red when something is already expired. */
+export type NavAlert = { count: number; expired: boolean; title: string; testId: string };
 export type NavChild = { href: string; label: string };
 /** A menu entry: a link, or (with `children`) a submenu that opens with a chevron. */
 export type NavLinkItem = { href: string; label: string; icon: keyof typeof NAV_ICONS; children?: NavChild[] };
@@ -60,6 +62,27 @@ const matches = (pathname: string, href: string) => pathname === href || pathnam
 /** Of several links, the one for this page is the longest that matches (/maintenance vs /maintenance/pm). */
 function currentOf(pathname: string, hrefs: string[]): string | null {
   return hrefs.filter((h) => matches(pathname, h)).sort((a, b) => b.length - a.length)[0] ?? null;
+}
+
+/** Menu counts by link href. They arrive after the menu: the menu never waits for them. */
+export type NavAlerts = Promise<Record<string, NavAlert>>;
+
+function AlertBadge({ href, alerts }: { href: string; alerts: NavAlerts }) {
+  return <Suspense fallback={null}><AlertBadgeFor href={href} alerts={alerts} /></Suspense>;
+}
+
+function AlertBadgeFor({ href, alerts }: { href: string; alerts: NavAlerts }) {
+  const alert = use(alerts)[href];
+  if (!alert || alert.count === 0) return null;
+  return (
+    <span data-testid={alert.testId} title={alert.title} aria-label={alert.title}
+      className={cn(
+        "ml-auto inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] leading-5 font-semibold text-white",
+        alert.expired ? "bg-red-600" : "bg-amber-500",
+      )}>
+      {alert.count}
+    </span>
+  );
 }
 
 function ItemLink({ href, on, children, className }: { href: string; on: boolean; children: React.ReactNode; className?: string }) {
@@ -76,7 +99,7 @@ function ItemLink({ href, on, children, className }: { href: string; on: boolean
   );
 }
 
-function Submenu({ item, current }: { item: NavLinkItem; current: string | null }) {
+function Submenu({ item, current, alerts }: { item: NavLinkItem; current: string | null; alerts: NavAlerts }) {
   const Icon = NAV_ICONS[item.icon];
   const children = item.children ?? [];
   const on = children.some((c) => c.href === current) ? current : null;
@@ -97,7 +120,7 @@ function Submenu({ item, current }: { item: NavLinkItem; current: string | null 
       {expanded && (
         <div id={id} role="group" aria-label={item.label} className="grid gap-0.5 md:ml-4 md:border-l md:border-sidebar-border md:pl-2">
           {children.map((c) => (
-            <ItemLink key={c.href} href={c.href} on={on === c.href}>{c.label}</ItemLink>
+            <ItemLink key={c.href} href={c.href} on={on === c.href}>{c.label}<AlertBadge href={c.href} alerts={alerts} /></ItemLink>
           ))}
         </div>
       )}
@@ -106,7 +129,7 @@ function Submenu({ item, current }: { item: NavLinkItem; current: string | null 
 }
 
 /** The main menu, grouped; the current section is highlighted with a gold bar. Some entries open a submenu. */
-export function NavLinks({ groups }: { groups: NavGroup[] }) {
+export function NavLinks({ groups, alerts }: { groups: NavGroup[]; alerts: NavAlerts }) {
   const pathname = usePathname();
   // The page's link is the longest match in the whole menu (/maintenance/tires is Tires, not Work orders).
   const current = currentOf(pathname, groups.flatMap((g) => g.items.flatMap((i) => i.children ? i.children.map((c) => c.href) : [i.href])));
@@ -119,13 +142,14 @@ export function NavLinks({ groups }: { groups: NavGroup[] }) {
               <div className="hidden px-3 pb-1 text-[11px] font-semibold tracking-[0.08em] text-sidebar-muted uppercase md:block">{g.title}</div>
             )}
             {g.items.map((item) => {
-              if (item.children) return <Submenu key={item.href} item={item} current={current} />;
+              if (item.children) return <Submenu key={item.href} item={item} current={current} alerts={alerts} />;
               const Icon = NAV_ICONS[item.icon];
               const isOn = current === item.href;
               return (
                 <ItemLink key={item.href} href={item.href} on={isOn}>
                   <Icon aria-hidden className={cn("size-4", isOn ? "text-gold" : "text-sidebar-muted")} />
                   {item.label}
+                  <AlertBadge href={item.href} alerts={alerts} />
                 </ItemLink>
               );
             })}

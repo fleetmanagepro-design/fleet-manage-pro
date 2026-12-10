@@ -12,7 +12,7 @@ import { driverLoadPay } from "@/modules/drivers/pay";
 import { ruleInEffect } from "@/modules/drivers/pay-rules";
 import { DOC_TYPE_LABELS } from "@/modules/documents/rules";
 import { complianceItems } from "@/modules/fleet/compliance";
-import type { DeliveredLoad, Period } from "./calculations";
+import type { AlertSection, DeliveredLoad, Period } from "./calculations";
 
 function fail(what: string, error: unknown): never {
   console.error(`[dashboard] ${what} failed`, { error });
@@ -127,7 +127,11 @@ export async function openLoads(organizationId: string): Promise<OpenLoad[]> {
   }).sort((a, b) => (a.pickupAt ?? "9999").localeCompare(b.pickupAt ?? "9999"));
 }
 
-export type ExpiringItem = { key: string; what: string; name: string; href: string; dueOn: string; state: ExpiryState; daysLeft: number };
+/** `section`/`entityId`: what the item belongs to (the menu shows a count per section). */
+export type ExpiringItem = {
+  key: string; what: string; name: string; href: string; dueOn: string; state: ExpiryState; daysLeft: number;
+  section: AlertSection | "insurance"; entityId: string;
+};
 
 /** Expired or due within 30 days: CDL / medical, registration / inspection / insurance, documents. */
 export async function expiringItems(organizationId: string, today: string, seeDrivers: boolean, seeInsurance = false): Promise<ExpiringItem[]> {
@@ -154,27 +158,27 @@ export async function expiringItems(organizationId: string, today: string, seeDr
   }
 
   const out: ExpiringItem[] = [];
-  const push = (key: string, what: string, name: string, href: string, i: { dueOn: string | null; state: ExpiryState; daysLeft: number | null }) => {
+  const push = (section: ExpiringItem["section"], entityId: string, key: string, what: string, name: string, href: string, i: { dueOn: string | null; state: ExpiryState; daysLeft: number | null }) => {
     if (i.dueOn && i.daysLeft !== null && (i.state === "expired" || i.state === "due_soon")) {
-      out.push({ key, what, name, href, dueOn: i.dueOn, state: i.state, daysLeft: i.daysLeft });
+      out.push({ key, what, name, href, dueOn: i.dueOn, state: i.state, daysLeft: i.daysLeft, section, entityId });
     }
   };
-  for (const t of trucks.data ?? []) for (const i of complianceItems(t, today)) push(`t${t.id}${i.key}`, i.label, `Truck ${t.unit_number}`, `/trucks/${t.id}`, i);
-  for (const t of trailers.data ?? []) for (const i of complianceItems(t, today)) push(`r${t.id}${i.key}`, i.label, `Trailer ${t.unit_number}`, `/trailers/${t.id}`, i);
+  for (const t of trucks.data ?? []) for (const i of complianceItems(t, today)) push("trucks", t.id, `t${t.id}${i.key}`, i.label, `Truck ${t.unit_number}`, `/trucks/${t.id}`, i);
+  for (const t of trailers.data ?? []) for (const i of complianceItems(t, today)) push("trailers", t.id, `r${t.id}${i.key}`, i.label, `Trailer ${t.unit_number}`, `/trailers/${t.id}`, i);
   for (const d of drivers.data ?? []) {
-    for (const i of driverCompliance(d, today)) push(`d${d.id}${i.key}`, i.label, `${d.first_name} ${d.last_name}`, `/drivers/${d.id}`, i);
+    for (const i of driverCompliance(d, today)) push("drivers", d.id, `d${d.id}${i.key}`, i.label, `${d.first_name} ${d.last_name}`, `/drivers/${d.id}`, i);
   }
   for (const doc of docs.data ?? []) {
     if (doc.entity_type === "driver" && !seeDrivers) continue;
-    const id = doc.driver_id ?? doc.truck_id ?? doc.trailer_id;
+    const id = (doc.driver_id ?? doc.truck_id ?? doc.trailer_id)!;
     const href = doc.entity_type === "driver" ? `/drivers/${id}` : `/${doc.entity_type}s/${id}?tab=documents`;
     const daysLeft = Math.round((Date.parse(doc.expires_on!) - Date.parse(today)) / 86_400_000);
-    push(`doc${doc.id}`, `${DOC_TYPE_LABELS[doc.doc_type] ?? doc.doc_type} document`, doc.file_name, href,
+    push(`${doc.entity_type}s` as AlertSection, id, `doc${doc.id}`, `${DOC_TYPE_LABELS[doc.doc_type] ?? doc.doc_type} document`, doc.file_name, href,
       { dueOn: doc.expires_on, state: daysLeft < 0 ? "expired" : "due_soon", daysLeft });
   }
   const standing = (policies.data ?? []).map((p) => ({ ...p, coverage: p.coverage as PolicyCoverage, ...policyStanding(p, today) }));
   for (const p of policyAlerts(standing)) {
-    push(`pol${p.id}`, `${POLICY_COVERAGE_LABELS[p.coverage]} policy`, `${p.insurer} #${p.policy_number}`, `/insurance/${p.id}`,
+    push("insurance", p.id, `pol${p.id}`, `${POLICY_COVERAGE_LABELS[p.coverage]} policy`, `${p.insurer} #${p.policy_number}`, `/insurance/${p.id}`,
       { dueOn: p.expires_on, state: p.status === "expired" ? "expired" : "due_soon", daysLeft: p.daysLeft });
   }
   return out.sort((a, b) => a.dueOn.localeCompare(b.dueOn));
