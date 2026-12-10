@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { SEED_TOTP_SECRET, totp } from "./totp";
 
 export const SEED_PASSWORD = "Password123!";
@@ -10,8 +10,11 @@ export async function enterMfaCode(page: Page, secret = SEED_TOTP_SECRET) {
     await page.getByRole("button", { name: /Continue|Turn on two-step sign-in/ }).click();
     const passed = await page.waitForURL((url) => !url.pathname.startsWith("/mfa"), { timeout: 5_000 }).then(() => true, () => false);
     if (passed) return;
-    // A code can be refused if it was just used (another test, same 30 seconds): wait for the next one.
-    await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 500);
+    // A code can be refused if it was just used (another test, same 30 seconds): wait for the next one. The wait can
+    // be as long as a whole test may take, so the test gets that time on top (it timed out on CI, 12/10/2026).
+    const wait = 30_000 - (Date.now() % 30_000) + 500;
+    test.info().setTimeout(test.info().timeout + wait);
+    await page.waitForTimeout(wait);
   }
   throw new Error("The authenticator code was refused three times");
 }
