@@ -295,6 +295,12 @@ Status of the MVP build. Updated at the end of every task.
 - "← Back" sometimes went to the plain list (losing its search and filters) when the user moved on from the first page
   before the app had fully loaded. It now takes the first page from the browser, so it always goes back in history.
 
+### Loads: Active and Lazy loads (12/18/2026)
+- The loads list opens on **Active** (planned, dispatched, at pickup, in transit). **Lazy loads** is the archive:
+  delivered and cancelled loads, 50 at a time with "Load more". Search on one view points to matches in the other.
+- When invoicing is built: move Delivered and Invoiced back to Active, so Lazy loads holds only Paid and Cancelled
+  (`LAZY_STATUSES` in `src/modules/dispatch/load-filters.ts`).
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).

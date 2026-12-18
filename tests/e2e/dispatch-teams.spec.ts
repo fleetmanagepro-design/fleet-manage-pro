@@ -168,7 +168,8 @@ test("a dispatcher on a team can't be taken by another leader until released", a
 // Loads (0011d): seed load 1004 is on truck 105 (Priya), 1011 on 112 (open), 1010 on 111 (Luis).
 test("a dispatcher sees only their own loads; the team leader hands one over", async ({ browser }) => {
   const luis = await as(browser, "dispatch@lakesidefreight.test");
-  await luis.goto("/loads");
+  // These seed loads are delivered and older than the first page of Lazy loads.
+  await luis.goto("/loads?view=lazy&shown=100");
   await expect(shown(luis).getByTestId("load-1010")).toContainText("Luis Ortega");
   await expect(shown(luis).getByTestId("load-1004")).toHaveCount(0);
   // 1011's driver has no dispatcher, so the load is open (0011e): everyone sees it.
@@ -176,7 +177,7 @@ test("a dispatcher sees only their own loads; the team leader hands one over", a
   await expect(shown(luis).getByLabel("Filter by dispatcher")).toHaveCount(0);
 
   const carla = await as(browser, "teamlead@lakesidefreight.test");
-  await carla.goto("/loads?dispatcher=10000000-0000-4000-8000-000000000009");
+  await carla.goto("/loads?view=lazy&shown=100&dispatcher=10000000-0000-4000-8000-000000000009");
   await expect(shown(carla).getByTestId("load-1004")).toContainText("Priya Nair");
   await expect(shown(carla).getByTestId("load-1010")).toHaveCount(0);
   await shown(carla).getByTestId("load-1004").getByRole("link", { name: "1004" }).click();

@@ -57,7 +57,7 @@ test("comments on trucks, trailers and loads", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   await comment(page, `Trailer note ${stamp}`);
 
-  await page.goto("/loads");
+  await page.goto("/loads?view=lazy&q=1010");
   await shown(page).getByTestId("load-1010").getByRole("link", { name: "1010" }).click();
   await page.waitForLoadState("networkidle");
   await comment(page, `Load note ${stamp}`);

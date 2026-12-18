@@ -31,6 +31,9 @@ test("every list has its own search", async ({ page }) => {
 
   await page.goto("/loads");
   await searchList(page, "1010");
+  // 1010 is delivered: not on Active, which says where it is
+  await expect(page.getByTestId("load-1010")).toHaveCount(0);
+  await page.getByTestId("other-view-matches").getByRole("link", { name: "Lazy loads" }).click();
   await expect(page.getByTestId("load-1010")).toBeVisible();
   await expect(page.getByTestId("load-1011")).toHaveCount(0);
   await searchList(page, "Joliet");

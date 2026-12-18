@@ -3,7 +3,7 @@ import { signInAs } from "./support/auth";
 
 test("owner-operator pay on a load: value − company fee + driver extras", async ({ page }) => {
   await signInAs(page, "accounting@lakesidefreight.test");
-  await page.goto("/loads");
+  await page.goto("/loads?view=lazy&q=1010");
   // seed: load 1010 on truck 111 (Richard Long, owner-operator keeping 88%), $980.50 + $200 on-time bonus
   await page.getByTestId("load-1010").getByRole("link", { name: "1010" }).click();
   await expect(page.getByTestId("load-revenue")).toHaveText("$1,180.50");
@@ -24,7 +24,7 @@ test("owner-operator pay on a load: value − company fee + driver extras", asyn
 
 test("a late penalty reduces the load value and the owner's share", async ({ page }) => {
   await signInAs(page, "owner@lakesidefreight.test");
-  await page.goto("/loads");
+  await page.goto("/loads?view=lazy&q=1011");
   await page.getByTestId("load-1011").getByRole("link", { name: "1011" }).click(); // truck 112, Susan Coleman (owner-op)
   const before = await page.getByTestId("load-revenue").innerText();
   await page.getByLabel("Type", { exact: true }).selectOption("late_penalty");
@@ -38,7 +38,7 @@ test("a late penalty reduces the load value and the owner's share", async ({ pag
 
 test("company driver pay per mile; deductions are managed on the driver", async ({ page }) => {
   await signInAs(page, "admin@lakesidefreight.test");
-  await page.goto("/loads");
+  await page.goto("/loads?view=lazy&q=1012");
   await page.getByTestId("load-1012").getByRole("link", { name: "1012" }).click(); // truck 101, James Carter, company driver
   await expect(page.getByTestId("driver-pay-Carter")).toContainText("Company driver");
   await expect(page.getByTestId("driver-pay-Carter")).toContainText(/mi × \$0\.5[58]/);
@@ -61,7 +61,7 @@ test("company driver pay per mile; deductions are managed on the driver", async 
 
 test("dispatchers see driver extras but not pay", async ({ page }) => {
   await signInAs(page, "dispatch@lakesidefreight.test");
-  await page.goto("/loads");
+  await page.goto("/loads?view=lazy&q=1010");
   await page.getByTestId("load-1010").getByRole("link", { name: "1010" }).click();
   await expect(page.getByText("Driver pay and contribution are visible to owners, admins and accounting.")).toBeVisible();
   await expect(page.getByTestId("load-contribution")).toHaveCount(0);

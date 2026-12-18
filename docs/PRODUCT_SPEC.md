@@ -240,7 +240,11 @@ Fields: name, type (broker / shipper / both), MC number, contact(s), billing ema
 **Statuses**: `planned → dispatched → at_pickup → in_transit → delivered → invoiced → paid`, plus `cancelled` (with reason; TONU allowed).
 
 **Screens**
-- Load list (filters: status, date, customer, truck, driver).
+- Load list (filters: status, date, customer, truck, driver). Two views (decision of 12/18/2026):
+  **Active** (opens by default) and **Lazy loads**, the archive, newest first, 50 at a time with "Load more".
+  The owner wants only **paid** (and cancelled) loads in Lazy loads. Until invoicing exists nothing can be invoiced or
+  paid, so for now **delivered** loads go there too; once invoicing is built, Delivered and Invoiced stay in Active.
+  A search on one view says when the other has matching loads; a link to a status opens the view that holds it.
 - Load detail (all info, documents, expenses, status history, profitability box).
 - Dispatch board: trucks as rows, days as columns, loads as blocks; shows unassigned loads. Drag a load onto a truck to assign (MVP may use a select instead of drag-and-drop if needed).
 
