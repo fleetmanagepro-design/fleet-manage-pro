@@ -295,6 +295,10 @@ Status of the MVP build. Updated at the end of every task.
 - "← Back" sometimes went to the plain list (losing its search and filters) when the user moved on from the first page
   before the app had fully loaded. It now takes the first page from the browser, so it always goes back in history.
 
+### Steadier end-to-end tests on CI (12/10/2026)
+- CI runs the e2e tests against the production build instead of the dev server, which compiled each page on its first
+  visit and made checks time out on a slow runner (suite: ~2.5 min instead of ~6 locally).
+- Waiting for the next authenticator code no longer eats the whole test's time limit.
 ### Loads: Active and Lazy loads (12/18/2026)
 - The loads list opens on **Active** (planned, dispatched, at pickup, in transit). **Lazy loads** is the archive:
   delivered and cancelled loads, 50 at a time with "Load more". Search on one view points to matches in the other.
