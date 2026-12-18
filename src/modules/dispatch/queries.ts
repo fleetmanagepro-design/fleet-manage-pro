@@ -41,6 +41,8 @@ export type LoadFilter = {
   /** From searchTerm(): load #, customer ref/PO, pickup #, facility, stop city or customer name. */
   search?: string;
   status?: LoadStatus;
+  /** Only these statuses (the list's Active / Lazy loads view). */
+  statuses?: readonly LoadStatus[];
   customerId?: string;
   truckId?: string;
   driverId?: string;
@@ -115,6 +117,7 @@ export async function listLoads(organizationId: string, filter: LoadFilter = {},
   }
   let q = supabase.from("loads").select(LIST_SELECT).eq("organization_id", organizationId);
   if (filter.status) q = q.eq("status", filter.status);
+  if (filter.statuses) q = q.in("status", [...filter.statuses]);
   if (filter.customerId) q = q.eq("customer_id", filter.customerId);
   if (filter.truckId) q = q.eq("truck_id", filter.truckId);
   if (filter.dispatcherId) q = filter.dispatcherId === "none" ? q.is("dispatcher_id", null) : q.eq("dispatcher_id", filter.dispatcherId);

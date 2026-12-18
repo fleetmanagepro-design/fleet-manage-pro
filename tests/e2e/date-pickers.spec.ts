@@ -8,7 +8,7 @@ const us = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(
 test("loads can be filtered by pickup date", async ({ page }) => {
   // The admin sees every load; load 1011's driver has no dispatcher (0011d), so a dispatcher wouldn't see it.
   await signInAs(page, "admin@lakesidefreight.test");
-  await page.goto("/loads");
+  await page.goto("/loads?view=lazy"); // delivered loads are in Lazy loads
   // seed: load 1010 is picked up 156 days ago at 08:00 Chicago, load 1011 three days later
   const day = utcDay(-156);
   await page.getByLabel("Pickup from").fill(day);

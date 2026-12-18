@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { searchTerm } from "@/lib/text-search";
-import { pickupDateRange } from "@/modules/dispatch/load-filters";
+import { LAZY_PAGE_SIZE, LAZY_MAX_SHOWN, LOAD_VIEWS, LOAD_VIEW_LABELS, type LoadView, VIEW_STATUSES, lazyShown, loadView, pickupDateRange } from "@/modules/dispatch/load-filters";
 import { Suspense } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -60,9 +60,34 @@ async function Loads({ searchParams }: Pick<PageProps<"/loads">, "searchParams">
   const status = LOAD_STATUSES.includes(sp.status as LoadStatus) ? (sp.status as LoadStatus) : undefined;
   const term = searchTerm(sp.q);
   const range = pickupDateRange(sp.from, sp.to);
+  const view = loadView(sp.view, status);
+  const other: LoadView = view === "lazy" ? "active" : "lazy";
+  // Active shows up to 200 (as before); Lazy loads, the archive, a page at a time with "Load more".
+  const limit = view === "lazy" ? lazyShown(sp.shown) : 200;
   const filter = { search: term ?? undefined, pickupFrom: range.from, pickupTo: range.to, timeZone: active.timezone, status, customerId: pick(sp.customer), truckId: pick(sp.truck), driverId: pick(sp.driver), dispatcherId };
-  const [loads, options] = await Promise.all([listLoads(active.organizationId, filter), loadFormOptions(active.organizationId)]);
+  const [fetched, options, inOther] = await Promise.all([
+    listLoads(active.organizationId, { ...filter, statuses: VIEW_STATUSES[view] }, limit + 1),
+    loadFormOptions(active.organizationId),
+    // A search also says when the other view has matches, so a delivered load isn't "not found" on Active.
+    term && !status ? listLoads(active.organizationId, { ...filter, statuses: VIEW_STATUSES[other] }, 1) : Promise.resolve([]),
+  ]);
+  const hasMore = fetched.length > limit;
+  const loads = fetched.slice(0, limit);
   const filtered = [filter.search, filter.pickupFrom, filter.pickupTo, filter.status, filter.customerId, filter.truckId, filter.driverId, filter.dispatcherId].some(Boolean);
+  // Links keep the search and filters; switching views drops the status (it belongs to one view) and the page count.
+  const href = (changes: Record<string, string | undefined>) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && v && k !== "view" && k !== "shown") params.set(k, v);
+    params.set("view", view);
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) params.set(k, v);
+      else params.delete(k);
+    }
+    if (params.get("view") === "active") params.delete("view");
+    const qs = params.toString();
+    return qs ? `/loads?${qs}` : "/loads";
+  };
+  const chip = (on: boolean) => `rounded-full border px-3 py-1 ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`;
 
   return (
     <div className="grid max-w-7xl gap-4">
@@ -70,12 +95,24 @@ async function Loads({ searchParams }: Pick<PageProps<"/loads">, "searchParams">
         <h1 className="text-2xl font-semibold tracking-tight">Loads</h1>
         {canEditLoads(active.permissions) && <Link href="/loads/new" className={buttonVariants()}>New load</Link>}
       </div>
+      <nav aria-label="Loads view" className="flex flex-wrap items-center gap-2 text-sm">
+        {LOAD_VIEWS.map((v) => (
+          <Link key={v} href={href({ view: v, status: undefined })} aria-current={view === v ? "page" : undefined}
+            className={chip(view === v)}>
+            {LOAD_VIEW_LABELS[v]}
+          </Link>
+        ))}
+        <span className="text-xs text-muted-foreground">
+          {view === "lazy" ? "Delivered and cancelled loads, newest first." : "Loads not yet delivered."}
+        </span>
+      </nav>
       <form method="get" role="search" className="flex flex-wrap items-center gap-3 text-sm">
+        {view === "lazy" && <input type="hidden" name="view" value="lazy" />}
         <Input name="q" type="search" defaultValue={term ?? ""} placeholder="Load #, pickup #, PO, city, customer"
           aria-label="Search this list" className="h-7 w-64" />
         <NativeSelect name="status" defaultValue={status ?? ""} aria-label="Filter by status" size="sm" className="min-w-36">
           <NativeSelectOption value="">All statuses</NativeSelectOption>
-          {LOAD_STATUSES.map((s) => <NativeSelectOption key={s} value={s}>{LOAD_STATUS_LABELS[s]}</NativeSelectOption>)}
+          {VIEW_STATUSES[view].map((s) => <NativeSelectOption key={s} value={s}>{LOAD_STATUS_LABELS[s]}</NativeSelectOption>)}
         </NativeSelect>
         <NativeSelect name="customer" defaultValue={filter.customerId ?? ""} aria-label="Filter by customer" size="sm" className="min-w-44">
           <NativeSelectOption value="">All customers</NativeSelectOption>
@@ -105,12 +142,19 @@ async function Loads({ searchParams }: Pick<PageProps<"/loads">, "searchParams">
           <Input name="to" type="date" defaultValue={range.to ?? ""} aria-label="Pickup to" className="h-7 w-36" />
         </label>
         <Button type="submit" size="sm" variant="outline">Apply</Button>
-        {filtered && <Link href="/loads" className="text-muted-foreground hover:underline">Clear</Link>}
+        {filtered && <Link href={view === "lazy" ? "/loads?view=lazy" : "/loads"} className="text-muted-foreground hover:underline">Clear</Link>}
       </form>
+      {inOther.length > 0 && (
+        <p className="text-sm" data-testid="other-view-matches">
+          There are matching loads in <Link href={href({ view: other })} className="font-medium underline">{LOAD_VIEW_LABELS[other]}</Link> too.
+        </p>
+      )}
       <Card>
         <CardContent>
           {loads.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">{filtered ? "No loads match these filters." : "No loads yet."}</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              {filtered ? "No loads match these filters." : view === "lazy" ? "No delivered or cancelled loads yet." : "No active loads."}
+            </p>
           ) : (
             <Table>
               <TableHeader>
@@ -159,8 +203,16 @@ async function Loads({ searchParams }: Pick<PageProps<"/loads">, "searchParams">
               </TableBody>
             </Table>
           )}
-          {loads.length === 200 && (
-            <p className="pt-3 text-xs text-muted-foreground">Showing the 200 most recent loads. Use the filters to narrow down.</p>
+          {view === "lazy" && hasMore && limit < LAZY_MAX_SHOWN && (
+            <div className="flex items-center justify-center gap-3 pt-4">
+              <span className="text-xs text-muted-foreground">Showing the {loads.length} most recent.</span>
+              <Link href={href({ shown: String(limit + LAZY_PAGE_SIZE) })} scroll={false} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                Load more
+              </Link>
+            </div>
+          )}
+          {hasMore && (view === "active" || limit >= LAZY_MAX_SHOWN) && (
+            <p className="pt-3 text-xs text-muted-foreground">Showing the {loads.length} most recent loads. Use the filters to narrow down.</p>
           )}
         </CardContent>
       </Card>

@@ -126,7 +126,33 @@ test("expired drivers can't be picked; viewers can't edit loads", async ({ page 
   await expect(page.getByRole("heading", { name: /Load 1064/ })).toBeVisible();
   await expect(page.getByLabel("Move to")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Edit load" })).toHaveCount(0);
-  // never another organization's loads
-  await page.goto("/loads");
+  // never another organization's loads (theirs are delivered: Lazy loads)
+  await page.goto("/loads?view=lazy");
   await expect(page.getByText("Platte River Grain")).toHaveCount(0);
+});
+
+test("Active shows loads still being worked; delivered ones are in Lazy loads, 50 at a time", async ({ page }) => {
+  await signInAs(page, "accounting@lakesidefreight.test");
+  await page.goto("/loads");
+  const view = page.getByRole("navigation", { name: "Loads view" });
+  await expect(view.getByRole("link", { name: "Active" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("load-1061")).toBeVisible(); // in transit
+  await expect(page.getByTestId("load-1060")).toHaveCount(0); // delivered
+
+  await view.getByRole("link", { name: "Lazy loads" }).click();
+  await expect(view.getByRole("link", { name: "Lazy loads" })).toHaveAttribute("aria-current", "page");
+  // seed: 60 delivered or cancelled loads, newest first
+  const rows = page.locator("main").filter({ visible: true }).locator('tr[data-testid^="load-"]');
+  await expect(rows).toHaveCount(50);
+  await expect(page.getByTestId("load-1060")).toBeVisible();
+  await expect(page.getByTestId("load-1061")).toHaveCount(0);
+  await page.getByRole("link", { name: "Load more" }).click();
+  // the next 50 (60 seeded, plus any that other tests delivered or cancelled)
+  await expect.poll(() => rows.count()).toBeGreaterThan(50);
+  expect(await rows.count()).toBeLessThanOrEqual(100);
+
+  // A link to delivered loads (the dashboard's) opens Lazy loads
+  await page.goto("/loads?status=delivered");
+  await expect(view.getByRole("link", { name: "Lazy loads" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByLabel("Filter by status").locator("option")).toHaveText(["All statuses", "Delivered", "Invoiced", "Paid", "Cancelled"]);
 });

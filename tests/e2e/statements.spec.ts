@@ -9,7 +9,7 @@ const usd = (c: number) => (c < 0 ? "-" : "") + "$" + (Math.abs(c) / 100).toLoca
 
 test("owner-operator weekly statement: value − 12% fee − truck rent 10% of gross − trailer rent; finalize, then void", async ({ page }) => {
   await signInAs(page, "accounting@lakesidefreight.test");
-  await page.goto("/loads");
+  await page.goto("/loads?view=lazy&q=1022");
   // seed: load 1022 on truck 111 (Richard Long, owner-op keeping 88%; truck rent 10%, trailer rent $250/week)
   await page.getByTestId("load-1022").getByRole("link", { name: "1022" }).click();
   const value = cents(await page.getByTestId("load-revenue").innerText());
@@ -86,7 +86,7 @@ test("truck rent by agreement: fixed weekly + per mile over free miles (loaded +
   await page.getByRole("button", { name: "Add deduction" }).click();
   await expect(page.getByTestId("deduction-Truck rent")).toContainText("$100.00 / week + $0.05/mi over 300 mi a week");
 
-  await page.goto("/loads");
+  await page.goto("/loads?view=lazy&q=1012");
   await page.getByTestId("load-1012").getByRole("link", { name: "1012" }).click(); // truck 101, James Carter
   await page.getByTestId("driver-pay-Carter").getByRole("link", { name: /Pay statement, week of/ }).click();
   const line = shown(page, "statement-deduction-Truck rent");

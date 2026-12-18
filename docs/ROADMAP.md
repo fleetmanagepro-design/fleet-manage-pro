@@ -299,6 +299,11 @@ Status of the MVP build. Updated at the end of every task.
 - CI runs the e2e tests against the production build instead of the dev server, which compiled each page on its first
   visit and made checks time out on a slow runner (suite: ~2.5 min instead of ~6 locally).
 - Waiting for the next authenticator code no longer eats the whole test's time limit.
+### Loads: Active and Lazy loads (12/18/2026)
+- The loads list opens on **Active** (planned, dispatched, at pickup, in transit). **Lazy loads** is the archive:
+  delivered and cancelled loads, 50 at a time with "Load more". Search on one view points to matches in the other.
+- When invoicing is built: move Delivered and Invoiced back to Active, so Lazy loads holds only Paid and Cancelled
+  (`LAZY_STATUSES` in `src/modules/dispatch/load-filters.ts`).
 
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
