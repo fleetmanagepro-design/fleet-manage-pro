@@ -295,6 +295,11 @@ Status of the MVP build. Updated at the end of every task.
 - "← Back" sometimes went to the plain list (losing its search and filters) when the user moved on from the first page
   before the app had fully loaded. It now takes the first page from the browser, so it always goes back in history.
 
+### Steadier end-to-end tests on CI (12/10/2026)
+- CI runs the e2e tests against the production build instead of the dev server, which compiled each page on its first
+  visit and made checks time out on a slow runner (suite: ~2.5 min instead of ~6 locally).
+- Waiting for the next authenticator code no longer eats the whole test's time limit.
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).
