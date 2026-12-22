@@ -208,11 +208,12 @@ select is((select count(*)::int from public.organization_members), 0, 'removed m
 select pg_temp.logout();
 
 -- =============================================================================
--- create_organization
+-- create_organization (only platform administrators may, since 0018a)
 -- =============================================================================
+insert into public.platform_admins (user_id) values ('30000000-0000-4000-8000-000000000001');
 select pg_temp.login('30000000-0000-4000-8000-000000000001');
 select lives_ok($$ select public.create_organization('New Hire Trucking', 'America/Denver', '1234567', null, null, null, 'co') $$,
-  'authenticated user can create an organization');
+  'a platform administrator can create an organization');
 select results_eq($$ select name, state::text, timezone from public.organizations $$,
   $$ values ('New Hire Trucking', 'CO', 'America/Denver') $$, 'organization created with normalized fields');
 select is(pg_temp.roles_of((select id from public.organizations), '30000000-0000-4000-8000-000000000001'),

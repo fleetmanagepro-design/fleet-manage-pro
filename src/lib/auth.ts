@@ -119,6 +119,21 @@ export const getSessionContext = cache(async (): Promise<SessionContext | null> 
   return { user, memberships, active: { ...chosen, permissions: toPermissionSet(perms) }, mfa };
 });
 
+/**
+ * May open new companies (0018a): only platform administrators, never a company's own owner. The database checks it
+ * again in create_organization(). Cached per request.
+ */
+export const isPlatformAdmin = cache(async (): Promise<boolean> => {
+  await connection();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("is_platform_admin");
+  if (error) {
+    console.error("isPlatformAdmin: check failed", { error });
+    return false;
+  }
+  return data === true;
+});
+
 /** For pages: signed-in user, or redirect to sign-in. */
 export async function requireUser(): Promise<SessionContext> {
   const ctx = await getSessionContext();

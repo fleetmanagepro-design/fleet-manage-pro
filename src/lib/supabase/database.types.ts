@@ -833,6 +833,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"platform_admins": {
+                  Row: {
+                    "created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"pm_schedules": {
                   Row: {
                     "asset_type": Database["public"]['Enums']["asset_type"],"created_at": string,"id": string,"last_done_hours": number | null,"last_done_miles": number | null,"last_done_on": string | null,"last_work_order_id": string | null,"organization_id": string,"pm_template_id": string,"trailer_id": string | null,"truck_id": string | null,"updated_at": string
@@ -1283,6 +1297,9 @@ isOneToOne: false
                            },
 "is_org_owner":
 { Args: { "org": string }; Returns: boolean
+                           },
+"is_platform_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "issue_for_edit":
 { Args: { "p_issue": string }; Returns: {

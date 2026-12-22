@@ -208,6 +208,7 @@ select throws_ok($$ update public.permissions set label = 'x' $$, '42501', null,
 select pg_temp.logout();
 
 -- A new organization gets its roles, and its creator the Owner role.
+insert into public.platform_admins (user_id) values ('20000000-0000-4000-8000-000000000001');
 select pg_temp.login('20000000-0000-4000-8000-000000000001');
 select lives_ok($$ select public.create_organization('Third Co') $$, 'create an organization');
 select pg_temp.logout();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { enterMfaCode } from "./support/auth";
+import { enterMfaCode, signInAs } from "./support/auth";
 import { waitForEmailLink } from "./support/mailpit";
 
 const PASSWORD = "Correct-Horse-9";
@@ -20,26 +20,58 @@ async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
-test("owner signs up, creates an organization, invites a dispatcher who joins", async ({ page }) => {
+test("only the platform administrator opens a company; its owner joins by invitation and invites a dispatcher", async ({ page }) => {
+  test.slow(); // three accounts sign in, two with an authenticator code
   const id = unique();
   const ownerEmail = `owner-${id}@example.test`;
   const dispatcherEmail = `dispatch-${id}@example.test`;
-  const orgName = `E2E Freight ${id}`;
+  // Sorts after "Lakeside", so the seeded owner's other tests still open Lakeside if this test stops halfway.
+  const orgName = `Zephyr Freight ${id}`;
 
-  // Sign up and confirm email
+  // Signing up on your own gives no company: it takes an invitation (0018a).
   await page.goto("/sign-up");
   await signUp(page, ownerEmail, "Olivia");
   await page.goto(await waitForEmailLink(ownerEmail, "Confirm", /\/auth\/confirm\?/));
-
-  // No organization yet → onboarding
   await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page.getByText("You need an invitation")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create organization" })).toHaveCount(0);
+  await page.context().clearCookies();
+
+  // A company's own owner can't open another one either.
+  await signInAs(page, "owner@prairiehaul.test");
+  await expect(page.getByRole("link", { name: "New organization" })).toHaveCount(0);
+  await page.goto("/onboarding");
+  await expect(page.getByText("New companies are opened by Fleet Manage Pro")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create organization" })).toHaveCount(0);
+  await page.context().clearCookies();
+
+  // The platform administrator (seed: the Lakeside owner) opens the company and invites its owner.
+  await signInAs(page, "owner@lakesidefreight.test");
+  await page.getByRole("link", { name: "New organization" }).click();
   await page.getByLabel("Company name").fill(orgName);
   await page.getByLabel("USDOT number").fill("1234567");
   await page.getByLabel("State").selectOption("TX");
   await page.getByLabel("Time zone").selectOption("America/Chicago");
   await page.getByRole("button", { name: "Create organization" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByTestId("active-org")).toHaveText(orgName);
+  // A fresh load: the sign-in page stays in the browser hidden, and its "Email" field would match too.
+  await page.goto("/settings/members");
+  await page.getByLabel("Email", { exact: true }).fill(ownerEmail);
+  const roles = page.getByRole("group", { name: "Roles", exact: true });
+  await roles.getByLabel("Dispatcher").uncheck();
+  await roles.getByLabel("Owner").check();
+  await page.getByRole("button", { name: "Send invite" }).click();
+  await expect(page.getByText(`Invitation sent to ${ownerEmail}.`)).toBeVisible();
+  const ownerInvite = await waitForEmailLink(ownerEmail, orgName, /\/invite\//);
+  await page.context().clearCookies();
 
-  // An owner sets up two-step sign-in before anything else (0016a).
+  // The new owner joins, then sets up two-step sign-in before anything else (0016a).
+  await page.goto("/sign-in");
+  await signIn(page, ownerEmail);
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.goto(ownerInvite);
+  await page.getByRole("button", { name: `Join ${orgName}` }).click();
   await expect(page).toHaveURL(/\/mfa$/);
   await expect(page.getByText("Set up two-step sign-in")).toBeVisible();
   await page.getByRole("button", { name: "Set up authenticator app" }).click();
@@ -53,9 +85,15 @@ test("owner signs up, creates an organization, invites a dispatcher who joins", 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("active-org")).toHaveText(orgName);
   await expect(page.getByTestId("active-role")).toHaveText("Owner");
+  await expect(page.getByRole("link", { name: "New organization" })).toHaveCount(0);
+
+  // The new owner takes over: the platform administrator is removed from the company.
+  await page.goto("/settings/members");
+  page.once("dialog", (d) => d.accept());
+  await page.getByTestId("member-owner@lakesidefreight.test").getByRole("button", { name: /^Remove/ }).click();
+  await expect(page.getByTestId("member-owner@lakesidefreight.test")).toHaveCount(0);
 
   // Invite a dispatcher
-  await page.getByRole("link", { name: "Members" }).click();
   await page.getByLabel("Email", { exact: true }).fill(dispatcherEmail);
   const inviteRoles = page.getByRole("group", { name: "Roles", exact: true });
   await expect(inviteRoles.getByLabel("Dispatcher")).toBeChecked(); // the default

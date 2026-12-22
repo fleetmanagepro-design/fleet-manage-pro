@@ -305,6 +305,11 @@ Status of the MVP build. Updated at the end of every task.
 - When invoicing is built: move Delivered and Invoiced back to Active, so Lazy loads holds only Paid and Cancelled
   (`LAZY_STATUSES` in `src/modules/dispatch/load-filters.ts`).
 
+### Only the platform administrator opens companies (12/22/2026)
+- Migration 0018a: `platform_admins`; `create_organization()` refuses everyone else, owners included.
+- "New organization" shows only for the platform administrator; sign-up without an invitation explains that one is needed.
+- Production: add your own account to `platform_admins` once, in the Supabase SQL editor.
+
 ### Loads: add a customer from the load form (12/22/2026)
 - "+ New customer" on the new/edit load form: name, type, MC #, billing email, phone; saved and picked right away.
 

@@ -150,7 +150,10 @@ Each module lists screens, key fields, business rules and **acceptance criteria 
 
 ### 4.1 Accounts & organizations
 - Sign up with email + password (Supabase Auth); email verification required.
-- First user creates the organization: company name, USDOT number, MC number (optional), address, time zone.
+- **Only the platform administrator opens a company** (decision of 12/22/2026): company name, USDOT number, MC number
+  (optional), address, time zone. They become its owner, invite the carrier's owner, and leave once that owner has
+  joined. Nobody else sees "New organization", owners included; someone who signs up without an invitation is told
+  to ask their company for one. The database enforces it (`platform_admins`).
 - Owner invites users by email with a role.
 - A user may belong to multiple organizations and switch between them.
 
