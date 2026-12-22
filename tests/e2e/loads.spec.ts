@@ -156,3 +156,30 @@ test("Active shows loads still being worked; delivered ones are in Lazy loads, 5
   await expect(view.getByRole("link", { name: "Lazy loads" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByLabel("Filter by status").locator("option")).toHaveText(["All statuses", "Delivered", "Invoiced", "Paid", "Cancelled"]);
 });
+
+test("a new customer can be added from the load form and is picked right away", async ({ page }) => {
+  const name = `E2E Freight ${Date.now().toString().slice(-6)}`;
+  await signInAs(page, "dispatch@lakesidefreight.test");
+  await page.goto("/loads/new");
+  await page.getByRole("button", { name: "+ New customer" }).click();
+  const panel = page.getByRole("group", { name: "New customer" });
+  await panel.getByRole("button", { name: "Add customer" }).click();
+  await expect(panel.getByText("Enter the customer name")).toBeVisible();
+
+  await panel.getByLabel("Customer name").fill(name);
+  await panel.getByLabel("Type").selectOption({ label: "Shipper" });
+  await panel.getByLabel("Phone (optional)").press("Enter"); // Enter adds the customer, it doesn't save the load
+  await expect(panel).toHaveCount(0);
+  await expect(page).toHaveURL(/\/loads\/new$/);
+  await expect(page.getByLabel("Customer", { exact: true }).locator("option:checked")).toHaveText(name);
+
+  await page.getByLabel("Linehaul (USD)").fill("1200");
+  await fillStop(page, 1, "Joliet", "IL", `${chicagoDate(40)}T08:00`);
+  await fillStop(page, 2, "Columbus", "OH", `${chicagoDate(40)}T18:00`);
+  await page.getByRole("button", { name: "Create load" }).click();
+  await expect(page.getByRole("heading", { name: /Load \d+/ })).toBeVisible();
+  await expect(page.getByRole("link", { name })).toBeVisible();
+
+  await page.goto(`/customers?q=${encodeURIComponent(name)}`);
+  await expect(page.getByRole("link", { name })).toBeVisible();
+});

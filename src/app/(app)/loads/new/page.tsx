@@ -25,7 +25,7 @@ async function NewLoad() {
       <h1 className="text-2xl font-semibold tracking-tight">New load</h1>
       <SectionCard title="Load">
         <LoadForm draft={newLoadDraft(active.timezone)} options={options} orgTimezone={active.timezone}
-          today={todayIn(active.timezone)} canOverride={canOverrideOverlap(active.permissions)} />
+          today={todayIn(active.timezone)} canOverride={canOverrideOverlap(active.permissions)} canAddCustomer={active.permissions.has("customers.edit")} />
       </SectionCard>
     </div>
   );

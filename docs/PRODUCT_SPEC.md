@@ -245,6 +245,9 @@ Fields: name, type (broker / shipper / both), MC number, contact(s), billing ema
   The owner wants only **paid** (and cancelled) loads in Lazy loads. Until invoicing exists nothing can be invoiced or
   paid, so for now **delivered** loads go there too; once invoicing is built, Delivered and Invoiced stay in Active.
   A search on one view says when the other has matching loads; a link to a status opens the view that holds it.
+- New/edit load: **"+ New customer"** next to the customer opens a short form (name, type, MC #, billing email,
+  phone) for whoever may edit customers. The customer is saved active with 30-day terms and picked on the load
+  (decision of 12/22/2026); the rest is filled in on the customer's page.
 - Load detail (all info, documents, expenses, status history, profitability box).
 - Dispatch board: trucks as rows, days as columns, loads as blocks; shows unassigned loads. Drag a load onto a truck to assign (MVP may use a select instead of drag-and-drop if needed).
 
