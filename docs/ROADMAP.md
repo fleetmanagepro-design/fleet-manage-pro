@@ -305,6 +305,9 @@ Status of the MVP build. Updated at the end of every task.
 - When invoicing is built: move Delivered and Invoiced back to Active, so Lazy loads holds only Paid and Cancelled
   (`LAZY_STATUSES` in `src/modules/dispatch/load-filters.ts`).
 
+### Loads: add a customer from the load form (12/22/2026)
+- "+ New customer" on the new/edit load form: name, type, MC #, billing email, phone; saved and picked right away.
+
 ## Open questions for the owner (asked 11/11/2026, answer pending)
 1. **Team loads (two owner-operators on one load):** how is the load value split between them, e.g. 50/50 before the
    company fee, or another split? Today each driver is paid on their own rule from the full load value (2 × 88%).

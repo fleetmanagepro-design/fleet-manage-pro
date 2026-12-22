@@ -17,10 +17,18 @@ import type { LoadFormOptions } from "../queries";
 import { type Assignment, pickDriver, pickTruck } from "../assignment";
 import { SPLIT_TIME_ZONE_STATES, applyFacility, applyZip, zip5 } from "../stop-lookup";
 import { FacilityInput } from "./facility-input";
+import { QuickAddCustomer } from "@/modules/customers/components/quick-add-customer";
 
-type Props = { draft: LoadDraft; options: LoadFormOptions; orgTimezone: string; today: string; canOverride: boolean };
+type Props = {
+  draft: LoadDraft; options: LoadFormOptions; orgTimezone: string; today: string; canOverride: boolean;
+  /** May add a customer from here (customers.edit). */
+  canAddCustomer?: boolean;
+};
 
-export function LoadForm({ draft, options, orgTimezone, today, canOverride }: Props) {
+export function LoadForm({ draft, options, orgTimezone, today, canOverride, canAddCustomer = false }: Props) {
+  // A customer added here joins the list and is picked.
+  const [customers, setCustomers] = useState(options.customers);
+  const [customerId, setCustomerId] = useState(draft.customerId);
   const [state, action] = useActionState(saveLoad, initialActionState);
   const [pending, startTransition] = useTransition();
   const [stops, setStops] = useState<StopDraft[]>(draft.stops);
@@ -79,14 +87,20 @@ export function LoadForm({ draft, options, orgTimezone, today, canOverride }: Pr
         <h2 className="text-sm font-medium">Customer &amp; rate</h2>
         <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
           <FormField id="customerId" label="Customer" errors={e.customerId}>
-            <NativeSelect id="customerId" name="customerId" defaultValue={draft.customerId} className="w-full"
-              aria-invalid={e.customerId ? true : undefined}>
+            <NativeSelect id="customerId" name="customerId" value={customerId} onChange={(ev) => setCustomerId(ev.target.value)}
+              className="w-full" aria-invalid={e.customerId ? true : undefined}>
               <NativeSelectOption value="">Choose…</NativeSelectOption>
-              {options.customers.map((c) => <NativeSelectOption key={c.id} value={c.id}>{c.label}</NativeSelectOption>)}
+              {customers.map((c) => <NativeSelectOption key={c.id} value={c.id}>{c.label}</NativeSelectOption>)}
             </NativeSelect>
           </FormField>
           <FormField id="customerReference" label="Customer ref / PO #" defaultValue={draft.customerReference} errors={e.customerReference} />
         </div>
+        {canAddCustomer && (
+          <QuickAddCustomer onAdded={(c) => {
+            setCustomers((list) => [...list, c].sort((a, b) => a.label.localeCompare(b.label)));
+            setCustomerId(c.id);
+          }} />
+        )}
         <div className="grid gap-3 sm:grid-cols-3">
           <FormField id="linehaul" label="Linehaul (USD)" inputMode="decimal" defaultValue={draft.linehaul} errors={e.linehaul} />
           <FormField id="loadedMiles" label="Loaded miles" inputMode="decimal" defaultValue={draft.loadedMiles} errors={e.loadedMiles} />

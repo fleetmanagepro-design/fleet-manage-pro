@@ -149,3 +149,38 @@ export async function removeContact(_prev: ActionState, formData: FormData): Pro
   refresh();
   return { status: "success", message: "Contact removed." };
 }
+
+export type QuickCustomerInput = { name: string; customerType: string; mcNumber: string; billingEmail: string; phone: string };
+export type QuickCustomerResult =
+  | { ok: true; customer: { id: string; label: string } }
+  | { ok: false; message: string; fieldErrors?: Record<string, string[] | undefined> };
+
+/**
+ * Adds a customer from the load form without leaving it (decision of 12/22/2026): the basics only, active, standard
+ * 30-day terms; the rest is filled in later on the customer's page.
+ */
+export async function quickAddCustomer(input: QuickCustomerInput): Promise<QuickCustomerResult> {
+  const ctx = await authorizeAction("customers.edit");
+  if (!ctx) return { ok: false, message: NO_PERMISSION };
+  const parsed = customerSchema.safeParse({
+    name: input.name, customerType: input.customerType, mcNumber: input.mcNumber, billingEmail: input.billingEmail,
+    phone: input.phone, paymentTermsDays: 30, status: "active",
+  });
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string[]> = {};
+    for (const issue of parsed.error.issues) (fieldErrors[String(issue.path[0] ?? "form")] ??= []).push(issue.message);
+    return { ok: false, message: "Please fix the highlighted fields.", fieldErrors };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("customers")
+    .insert({ organization_id: ctx.active.organizationId, ...columns(parsed.data) })
+    .select("id, name")
+    .single();
+  if (error) {
+    const state = dbError("quickAddCustomer", error, new FormData());
+    return { ok: false, message: state.message ?? UNEXPECTED, fieldErrors: state.fieldErrors };
+  }
+  revalidatePath("/customers");
+  return { ok: true, customer: { id: data.id, label: data.name } };
+}

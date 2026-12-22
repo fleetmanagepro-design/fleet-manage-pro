@@ -35,7 +35,7 @@ async function EditLoad({ params }: Pick<PageProps<"/loads/[id]/edit">, "params"
       ) : (
         <SectionCard title="Load">
           <LoadForm draft={loadToDraft(load)} options={options} orgTimezone={active.timezone}
-            today={todayIn(active.timezone)} canOverride={canOverrideOverlap(active.permissions)} />
+            today={todayIn(active.timezone)} canOverride={canOverrideOverlap(active.permissions)} canAddCustomer={active.permissions.has("customers.edit")} />
         </SectionCard>
       )}
     </div>
