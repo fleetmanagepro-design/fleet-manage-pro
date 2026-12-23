@@ -9,7 +9,7 @@ import {
   errorState,
   validationError,
 } from "@/lib/action-state";
-import { ACTIVE_ORG_COOKIE, authorizeAction, getSessionContext, type OrgContext } from "@/lib/auth";
+import { ACTIVE_ORG_COOKIE, authorizeAction, getSessionContext, type OrgContext, isPlatformAdmin } from "@/lib/auth";
 import { EmailNotConfiguredError, escapeHtml, sendEmail } from "@/lib/email";
 import { publicEnv } from "@/lib/env";
 import { safeNextPath } from "@/lib/safe-redirect";
@@ -38,6 +38,7 @@ const SITE = publicEnv.NEXT_PUBLIC_SITE_URL;
 const MEMBERS_PATH = "/settings/members";
 const NO_PERMISSION = "You don't have permission to do that.";
 const UNEXPECTED = "Something went wrong. Please try again.";
+const NO_NEW_COMPANY = "New companies are opened by Fleet Manage Pro. Ask your company's owner or admin to invite you.";
 
 async function setActiveOrg(organizationId: string) {
   (await cookies()).set(ACTIVE_ORG_COOKIE, organizationId, {
@@ -169,6 +170,8 @@ export async function createOrganization(_prev: ActionState, formData: FormData)
   const ctx = await getSessionContext();
   if (!ctx) redirect("/sign-in");
 
+  if (!(await isPlatformAdmin())) return errorState(NO_NEW_COMPANY);
+
   const parsed = createOrganizationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return validationError(parsed.error, formData);
   const o = parsed.data;
@@ -184,6 +187,7 @@ export async function createOrganization(_prev: ActionState, formData: FormData)
     p_state: o.state,
     p_zip: o.zip,
   });
+  if (error?.hint === "platform_admin_only") return errorState(NO_NEW_COMPANY);
   if (error || !organizationId) {
     logError("createOrganization", error, { userId: ctx.user.id });
     return errorState(UNEXPECTED, formData);

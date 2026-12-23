@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand";
 import { NavLinks, type NavGroup, type NavLinkItem } from "@/components/nav-links";
 import { ThemeSwitch } from "@/components/theme-switch";
-import { requireOrg } from "@/lib/auth";
+import { isPlatformAdmin, requireOrg } from "@/lib/auth";
 import type { Permission } from "@/lib/permissions";
 import { signOut } from "@/modules/accounts/actions";
 import { OrganizationSwitcher } from "@/modules/accounts/components/organization-switcher";
@@ -97,7 +97,7 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
 ];
 
 export async function AppSidebar() {
-  const { user, memberships, active } = await requireOrg();
+  const [{ user, memberships, active }, canOpenCompanies] = await Promise.all([requireOrg(), isPlatformAdmin()]);
   // Dispatch teams live under Members. Someone who manages teams but not members gets "Dispatch teams" on its own;
   // a team leader (without "Manage dispatch teams") gets "My team" for staffing their own team.
   const perms = active.permissions;
@@ -129,9 +129,11 @@ export async function AppSidebar() {
       <GlobalSearch />
       <NavLinks groups={groups} alerts={alerts} />
       <div className="mt-auto grid gap-1 border-t border-sidebar-border pt-3">
-        <Link href="/onboarding" className="flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm text-sidebar-muted hover:bg-sidebar-accent/60 hover:text-white">
-          <Plus aria-hidden className="size-4" /> New organization
-        </Link>
+        {canOpenCompanies && (
+          <Link href="/onboarding" className="flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm text-sidebar-muted hover:bg-sidebar-accent/60 hover:text-white">
+            <Plus aria-hidden className="size-4" /> New organization
+          </Link>
+        )}
         <div className="px-3 pt-1"><ThemeSwitch /></div>
         <div className="grid gap-1 px-3 pt-1">
           <span className="truncate text-xs text-sidebar-muted" title={user.email}>{user.email}</span>

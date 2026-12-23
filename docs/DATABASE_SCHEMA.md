@@ -51,6 +51,12 @@ create table invitations (
 );
 ```
 
+### Platform administrators (`0018a_platform_admins`, 12/22/2026)
+- `platform_admins (user_id pk → auth.users, created_at)`: the only accounts that may open a company
+  (`create_organization()` raises 42501, hint `platform_admin_only`, for everyone else, owners included).
+- Platform data, so no `organization_id`. RLS on with no policies: nobody reads or writes it from the app; rows are
+  added in the Supabase SQL editor. `is_platform_admin()` answers for the signed-in user.
+
 ### Roles and permissions (`0009b_permissions`, 11/27/2026)
 
 ```sql

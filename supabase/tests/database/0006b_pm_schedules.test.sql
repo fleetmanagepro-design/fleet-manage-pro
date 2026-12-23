@@ -41,6 +41,7 @@ select is((select count(*)::int from public.pm_schedules where truck_id = pg_tem
 -- A new truck gets its schedules; a new company gets its templates.
 insert into public.trucks (organization_id, unit_number, vin, ownership) values (:A, '199', '1FUJA6CK99ZZ19999', 'owned');
 select is((select count(*)::int from public.pm_schedules where truck_id = pg_temp.truck('199')), 1, 'a new truck gets a schedule at once');
+insert into public.platform_admins (user_id) values ('20000000-0000-4000-8000-000000000001');
 select pg_temp.login('20000000-0000-4000-8000-000000000001');
 select public.create_organization('PM Test Co');
 select pg_temp.logout();

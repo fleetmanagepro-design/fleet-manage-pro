@@ -89,6 +89,10 @@ select s.organization_id::uuid, s.user_id::uuid, r.id
 from seed_members s
 join public.org_roles r on r.organization_id = s.organization_id::uuid and r.system_key = s.role;
 
+-- Platform administrator (0018a): only this account may open new companies. Local only; in production the row is
+-- added by hand in the Supabase SQL editor.
+insert into public.platform_admins (user_id) values ('10000000-0000-4000-8000-000000000001');
+
 -- ---------------------------------------------------------------------------
 -- Fleet (0003): Lakeside 12 trucks / 18 trailers, Prairie Haul 3 / 4.
 -- Dates are relative to today so compliance warnings always show something.
